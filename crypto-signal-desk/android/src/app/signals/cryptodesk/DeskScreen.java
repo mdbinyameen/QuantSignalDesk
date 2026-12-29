@@ -14,7 +14,7 @@ abstract class DeskScreen extends Activity {
     static final int BACKGROUND = R.color.paper;
     static final int PANEL = R.color.card;
 
-    static final String[] TABS = {"Markets", "Research", "Portfolio", "Forecasts"};
+    static final String[] TABS = {"Markets", "Research", "Portfolio", "Movers", "Forecasts"};
     final TextView[] tabs = new TextView[TABS.length];
 
     abstract void open(int index);
@@ -28,8 +28,8 @@ abstract class DeskScreen extends Activity {
             item.setText(TABS[i]);
             item.setMaxLines(1);
             item.setPadding(dp(4), 0, dp(4), 0);
-            // Four labels share the width, so their growth stops at 115% to keep words whole.
-            item.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14 * Math.min(1.15f, getResources().getConfiguration().fontScale));
+            // Five labels share the width, so their growth stops at 115% to keep words whole.
+            item.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12 * Math.min(1.15f, getResources().getConfiguration().fontScale));
             item.setGravity(Gravity.CENTER);
             item.setOnClickListener(v -> open(index));
             tabs[i] = item;

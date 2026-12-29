@@ -18,7 +18,7 @@ import java.util.concurrent.Executors;
 /** Launcher screen: market regime, per-coin research and portfolio risk on daily Kraken candles. */
 public final class DeskActivity extends DeskScreen {
     private static final int FOUR_HOUR = 2, DAILY = 3, HISTORY = 721, N = Market.COINS.length;
-    private static final int MARKETS = 0, RESEARCH = 1, PORTFOLIO = 2;
+    private static final int MARKETS = 0, RESEARCH = 1, PORTFOLIO = 2, MOVERS = 3;
     private static final String PRIVACY_URL = "https://github.com/mdbinyameen/QuantSignalDesk/blob/main/docs/PRIVACY.md";
     private static final long REFRESH_MS = 15 * 60_000L;
     private static final double RISK_PCT = 1, STOP_ATRS = 2;
@@ -33,6 +33,9 @@ public final class DeskActivity extends DeskScreen {
     private Market.Snapshot fourHour;
     private boolean loading, failed, fourHourLoading;
     private int tab, coin, fourHourCoin = -1;
+    private Movers.Ranking movers;
+    private long moversAt;
+    private boolean moversLoading, moversFailed;
     private ScrollView scroll;
     private LinearLayout content, results;
 
@@ -71,6 +74,7 @@ public final class DeskActivity extends DeskScreen {
         render();
         refresh(false);
         loadFourHour(false);
+        if (tab == MOVERS) loadMovers(false);
     }
 
     @Override protected void onDestroy() {
@@ -91,6 +95,7 @@ public final class DeskActivity extends DeskScreen {
         tab = index;
         scroll.scrollTo(0, 0);
         render();
+        if (tab == MOVERS) loadMovers(false);
     }
 
     private void refresh(boolean force) {
@@ -163,6 +168,71 @@ public final class DeskActivity extends DeskScreen {
         });
     }
 
+    /** Results stay in memory for 15 minutes to respect free rate limits. */
+    private void loadMovers(boolean force) {
+        long now = System.currentTimeMillis();
+        if (movers == null) {
+            movers = Market.savedMovers(this);
+            moversAt = Market.moversTime(this);
+            if (movers != null) render();
+        }
+        if (moversLoading || (!force && movers != null && now >= moversAt && now - moversAt < REFRESH_MS)) return;
+        moversLoading = true;
+        moversFailed = false;
+        render();
+        io.execute(() -> {
+            Movers.Ranking latest = null;
+            try {
+                latest = Market.movers();
+                Market.saveMovers(getApplicationContext(), latest, System.currentTimeMillis());
+            } catch (Exception e) {
+                // The screen reports the failure and keeps the previous list with its time.
+            }
+            Movers.Ranking result = latest;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                if (result != null) {
+                    movers = result;
+                    moversAt = System.currentTimeMillis();
+                }
+                moversLoading = false;
+                moversFailed = result == null;
+                if (tab == MOVERS) render();
+            });
+        });
+    }
+
+    private void renderMovers() {
+        text(content, "Movers", 29, SignalWidget.INK, true);
+        text(content, "Established coins that have already risen in the last 24 hours. This does not predict what rises next and is not advice to buy.", 15, SignalWidget.TEXT, false);
+        if (moversLoading) text(content, "Scanning 1,000 coins…", 14, SignalWidget.TEXT, false);
+        else if (moversFailed) text(content, "Scan failed. The free data service may be busy. Wait a minute and try again.", 14, SignalWidget.AMBER, false);
+        if (movers != null) {
+            text(content, UTC.format(Instant.ofEpochMilli(moversAt)) + " · " + movers.passed + " of " + movers.scanned + " coins passed, "
+                + movers.gainers.size() + " up at least 1%", 13, SignalWidget.TEXT, false);
+            if (movers.gainers.isEmpty()) text(content, "No established coin is up at least 1%.", 15, SignalWidget.TEXT, false);
+            for (Movers.Coin c : movers.gainers) {
+                LinearLayout item = card(content);
+                row(item, c.symbol + " · " + c.name, String.format(Locale.US, "%+,.1f%%", c.change), SignalWidget.GREEN);
+                text(item, Movers.price(c.price) + "\nMarket value " + dollars(c.cap) + "\n24h volume " + dollars(c.volume), 14, SignalWidget.TEXT, false);
+                List<String> risks = Movers.risks(c);
+                if (!risks.isEmpty()) text(item, "• " + String.join("\n• ", risks), 13, SignalWidget.AMBER, false);
+            }
+        }
+        if (!moversLoading) button(content, "Scan again", () -> loadMovers(true));
+        LinearLayout rules = card(content);
+        text(rules, "How coins are screened", 18, SignalWidget.INK, true);
+        if (movers != null) {
+            row(rules, "Hidden: no Kraken USD market", movers.unlisted + "", SignalWidget.INK);
+            row(rules, "Hidden: price differs from Kraken, so it may be another coin with the same symbol", movers.mismatched + "", SignalWidget.INK);
+            row(rules, "Hidden: too small or thinly traded", movers.small + "", SignalWidget.INK);
+        }
+        text(rules, "A coin needs a live Kraken USD market with $100,000 daily volume, $50 million market value and $1 million total daily volume. "
+            + "This removes most throwaway tokens. It cannot prove a project is honest, and a listed coin can still collapse.\n\n"
+            + "The jump test covers 1,580 cases among the 100 most-traded Binance perpetual contracts, delisted coins included, from July 2024 to November 2026.\n\n"
+            + "Data provided by CoinGecko, covering its 1,000 most-traded coins, and Kraken.", 13, SignalWidget.TEXT, false);
+    }
+
     private void analyze() {
         if (isDestroyed()) return;
         List<List<SignalMath.Bar>> series = series();
@@ -194,6 +264,7 @@ public final class DeskActivity extends DeskScreen {
         selectTab(tab);
         if (tab == RESEARCH) renderResearch();
         else if (tab == PORTFOLIO) renderPortfolio();
+        else if (tab == MOVERS) renderMovers();
         else renderMarkets();
     }
 
@@ -239,7 +310,7 @@ public final class DeskActivity extends DeskScreen {
         LinearLayout about = card(content);
         text(about, "Privacy and risk", 18, SignalWidget.INK, true);
         text(about, "Quant Signal Desk has no account, ads or tracking. Your holdings and settings stay on this device and are deleted when you uninstall. "
-            + "Prices come directly from Kraken, which can see your IP address like any website. This app is not affiliated with Kraken.\n\n"
+            + "Prices come directly from Kraken. The Movers tab also uses CoinGecko. Both can see your IP address like any website. This app is not affiliated with them.\n\n"
             + "For research only. This is not financial advice, and crypto can lose all of its value.", 14, SignalWidget.TEXT, false);
         button(about, "Read the privacy policy", () -> {
             try {

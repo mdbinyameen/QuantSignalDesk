@@ -1,0 +1,35 @@
+# Cross-sectional signal study
+
+Which liquid coins do better than others over the next 4, 24 and 72 hours, and is the difference tradable? The study also measures what followed after a coin jumped 20% in a day, which is the figure shown on the Movers tab.
+
+## Design
+
+- **Data:** four-hour candles, dollar volume and funding for 674 Binance USDT perpetual contracts from January 2020 through November 2026. 164 of them stopped trading before the end and stay in the sample. Stocks, metals, indexes and stablecoins are excluded.
+- **Universe at each moment:** the 100 most-traded contracts over the previous 30 days, with at least 60 days of history and $5 million average daily volume.
+- **Signals:** nine, each ranked across coins at the same moment. They are 1, 7 and 30-day momentum, 4-hour reversal, volume surge, 3-day funding, low volatility, distance from the 90-day high and taker buying.
+- **Timing:** signals use closed bars. Positions open at the next bar's open. A delisted coin exits at its last traded price.
+- **Split:** rules were chosen on data before July 2024 and frozen. July 2024 through November 2026 was scored once.
+
+## Hold-out results
+
+| Horizon | Rank IC | t | Long-short per period after perpetual costs | Top fifth minus market after 38 bp spot fees |
+|---|---:|---:|---:|---:|
+| 4h | +0.049 | 20.8 | -0.15% | -0.41% |
+| 24h | +0.063 | 11.3 | -0.35% | -0.55% |
+| 72h | +0.067 | 9.1 | -0.66% | -0.65% |
+
+The ranking is real but does not make money. The lowest-ranked fifth beat the median coin only 45% of the time over 24 hours, yet a few very large winners kept its average return level with the top fifth. Costs then turn the result negative.
+
+A separate in-sample search over 80 portfolio designs found a best Sharpe ratio of 1.57. The best of that many worthless designs would be expected to show about 2.32, so none was promoted.
+
+## After a sharp daily rise, hold-out period
+
+| Rise over the previous 24h | Cases | Rose in next 24h | Median next 24h | Mean next 24h |
+|---|---:|---:|---:|---:|
+| 20% or more | 1,580 | 39% | -3.5% | -0.6% |
+| 10% to 20% | 3,647 | 43% | -1.2% | +0.1% |
+| All coins | 88,200 | 46% | -0.4% | -0.1% |
+
+## Limits
+
+Binance perpetual prices stand in for Kraken spot. Cases on the same day are related, so 1,580 cases carry less information than 1,580 independent ones. The hold-out is now used, so any new rule needs later data to confirm it. No signal from this study is used to recommend a trade.

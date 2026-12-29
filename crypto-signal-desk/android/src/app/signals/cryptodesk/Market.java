@@ -71,7 +71,52 @@ final class Market {
   }
   return out;
  }
- private static String get(String address) throws IOException{
+ /** The last scan is saved so that reopening the app does not use up CoinGecko's free request limit. */
+ static void saveMovers(Context c,Movers.Ranking r,long time) throws JSONException{
+  JSONArray rows=new JSONArray();
+  for(Movers.Coin m:r.gainers)rows.put(new JSONArray().put(m.symbol).put(m.name).put(m.price).put(m.change).put(m.volume).put(m.cap));
+  JSONObject j=new JSONObject().put("time",time).put("scanned",r.scanned).put("unlisted",r.unlisted).put("mismatched",r.mismatched).put("small",r.small).put("passed",r.passed).put("gainers",rows);
+  prefs(c).edit().putString("movers",j.toString()).apply();
+ }
+ static long moversTime(Context c){try{return new JSONObject(prefs(c).getString("movers","{}")).optLong("time");}catch(JSONException e){return 0;}}
+ static Movers.Ranking savedMovers(Context c){
+  try{
+   JSONObject j=new JSONObject(prefs(c).getString("movers",""));Movers.Ranking r=new Movers.Ranking();
+   r.scanned=j.getInt("scanned");r.unlisted=j.getInt("unlisted");r.mismatched=j.getInt("mismatched");r.small=j.getInt("small");r.passed=j.getInt("passed");
+   JSONArray rows=j.getJSONArray("gainers");
+   for(int i=0;i<rows.length();i++){JSONArray m=rows.getJSONArray(i);r.gainers.add(new Movers.Coin(m.getString(0),m.getString(1),m.getDouble(2),m.getDouble(3),m.getDouble(4),m.getDouble(5)));}
+   return r;
+  }catch(JSONException e){return null;}
+ }
+ /** Any failed request fails the scan, because a partial ranking would look complete. */
+ static Movers.Ranking movers() throws IOException,JSONException{
+  Map<String,Movers.Listing> listed=new HashMap<>();
+  JSONObject pairs=kraken("AssetPairs"),tickers=kraken("Ticker");
+  for(Iterator<String> keys=pairs.keys();keys.hasNext();){
+   String k=keys.next();JSONObject pair=pairs.getJSONObject(k),t=tickers.optJSONObject(k);
+   if(t==null||!"ZUSD".equals(pair.optString("quote"))||!"online".equals(pair.optString("status")))continue;
+   String symbol=pair.getString("wsname").split("/")[0].toUpperCase(Locale.ROOT);
+   if(symbol.equals("XBT"))symbol="BTC";else if(symbol.equals("XDG"))symbol="DOGE";
+   listed.put(symbol,new Movers.Listing(t.getJSONArray("c").getDouble(0),t.getJSONArray("v").getDouble(1)*t.getJSONArray("p").getDouble(1)));
+  }
+  List<Movers.Coin> coins=new ArrayList<>();
+  for(int page=1;page<=4;page++){
+   JSONArray rows=new JSONArray(get("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=volume_desc&per_page=250&page="+page));
+   if(rows.length()==0)throw new JSONException("No coins returned");
+   for(int i=0;i<rows.length();i++){
+    JSONObject c=rows.getJSONObject(i);
+    coins.add(new Movers.Coin(c.getString("symbol"),c.getString("name"),c.optDouble("current_price"),c.optDouble("price_change_percentage_24h"),c.optDouble("total_volume"),c.optDouble("market_cap")));
+   }
+  }
+  return Movers.rank(coins,listed);
+ }
+ private static JSONObject kraken(String endpoint) throws IOException,JSONException{
+  JSONObject j=new JSONObject(get("https://api.kraken.com/0/public/"+endpoint,2_000_000));
+  if(j.getJSONArray("error").length()>0)throw new JSONException("Exchange returned an error");
+  return j.getJSONObject("result");
+ }
+ private static String get(String address) throws IOException{return get(address,320_000);}
+ private static String get(String address,int limit) throws IOException{
   long start=android.os.SystemClock.elapsedRealtime();
   HttpsURLConnection h=(HttpsURLConnection)new URL(address).openConnection();
   h.setConnectTimeout(2800); h.setReadTimeout(2800); h.setInstanceFollowRedirects(false);
@@ -81,7 +126,7 @@ final class Market {
    ByteArrayOutputStream bytes=new ByteArrayOutputStream();
    try(InputStream in=h.getInputStream()){
     byte[] block=new byte[4096];for(int n;(n=in.read(block))!=-1;){
-     if(bytes.size()+n>320_000||android.os.SystemClock.elapsedRealtime()-start>6500)throw new IOException("Market response too large or too slow");
+     if(bytes.size()+n>limit||android.os.SystemClock.elapsedRealtime()-start>6500)throw new IOException("Market response too large or too slow");
      bytes.write(block,0,n);
     }
    }

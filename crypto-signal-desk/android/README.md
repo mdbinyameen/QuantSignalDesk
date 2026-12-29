@@ -1,10 +1,11 @@
 # Quant Signal Desk for Android
 
-The native Android 8.0+ app opens on four tabs.
+The native Android 8.0+ app opens on five tabs.
 
 - **Markets** scores the crypto regime from 0 to 100 and summarizes eight coins.
 - **Research** gives each coin a stance with its supporting evidence and risks. A technical read shows weekly, daily and four-hour trend, RSI, MACD, ADX, volume and the nearest support and resistance. The tab also covers volatility, value at risk, expected shortfall, drawdown, Sharpe, beta, futures funding and a costed replay of the 200-day trend rule.
 - **Portfolio** takes your coin quantities and cash, then shows risk, stress tests and each coin's share of risk. Entries stay on the device.
+- **Movers** scans CoinGecko's 1,000 most-traded coins and lists established ones that are up at least 1% in 24 hours. A coin needs a live Kraken USD market at a matching price with $100,000 daily volume, $50 million market value and $1 million total daily volume. The screen removes most throwaway tokens, but it cannot prove a project is honest and does not predict returns.
 - **Forecasts** shows the paper forecasts described below.
 
 The first three tabs use up to 720 closed daily Kraken candles and Kraken Futures tickers. They refresh when opened if data is over 15 minutes old. Analysis needs one gap-free year for the coin and BTC. Risk figures replay past returns, so future losses can be larger.
