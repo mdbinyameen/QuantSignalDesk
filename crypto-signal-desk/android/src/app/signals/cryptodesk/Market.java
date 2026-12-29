@@ -71,6 +71,27 @@ final class Market {
   }
   return out;
  }
+ static LagRisk lagRisk(Context c) throws IOException,JSONException{
+  String raw=get("https://mdbinyameen.github.io/QuantSignalDesk/data/research.json");LagRisk r=parseLagRisk(raw);
+  prefs(c).edit().putString("lag_risk",raw).apply();return r;
+ }
+ static LagRisk savedLagRisk(Context c){try{return parseLagRisk(prefs(c).getString("lag_risk",""));}catch(JSONException e){return null;}}
+ private static LagRisk parseLagRisk(String raw) throws JSONException{
+  JSONObject j=new JSONObject(raw),weights=j.getJSONObject("weights"),tested=j.getJSONObject("tested"),live=j.getJSONObject("scorecard");LagRisk r=new LagRisk();
+  try{r.from=LagRisk.time(j.getString("from"));r.to=LagRisk.time(j.getString("to"));}catch(java.time.format.DateTimeParseException e){throw new JSONException("Invalid time");}
+  for(int k=0;k<LagRisk.KEYS.length;k++)r.weights[k]=weights.getDouble(LagRisk.KEYS[k]);
+  r.testedDays=tested.getInt("days");r.testedLagged=tested.getDouble("flagged_lagged_pct");r.testedT=tested.getDouble("t");
+  r.liveDays=live.getInt("days");r.liveLagged=live.optDouble("flagged_lagged_pct");r.liveT=live.optDouble("t");r.brier=live.optDouble("brier");
+  JSONArray rows=j.getJSONArray("coins");
+  for(int i=0;i<rows.length();i++){
+   JSONObject x=rows.getJSONObject(i),z=x.getJSONObject("z"),values=x.getJSONObject("raw");LagRisk.Coin coin=new LagRisk.Coin();
+   coin.symbol=x.getString("symbol");coin.fifth=x.getInt("fifth");coin.lag=x.getDouble("lag");coin.price=x.getDouble("price");
+   for(int k=0;k<LagRisk.KEYS.length;k++){coin.z[k]=z.getDouble(LagRisk.KEYS[k]);coin.raw[k]=values.getDouble(LagRisk.KEYS[k]);}
+   r.coins.add(coin);
+  }
+  if(r.coins.isEmpty())throw new JSONException("No coins returned");
+  return r;
+ }
  /** The last scan is saved so that reopening the app does not use up CoinGecko's free request limit. */
  static void saveMovers(Context c,Movers.Ranking r,long time) throws JSONException{
   JSONArray rows=new JSONArray();

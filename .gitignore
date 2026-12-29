@@ -4,3 +4,5 @@ crypto-signal-desk/android/*.apk
 crypto-signal-desk/android/build/
 crypto-signal-desk/android/.signing/
 __pycache__/
+crypto-signal-desk/catalog/
+crypto-signal-desk/results/

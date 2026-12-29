@@ -1,0 +1,25 @@
+{
+ "weights": {
+  "momentum_1d": -0.1614,
+  "momentum_7d": -0.162,
+  "momentum_30d": -0.1309,
+  "reversal_4h": 0.1308,
+  "volume_surge": -0.1739,
+  "low_volatility": 0.1807,
+  "taker_buying": -0.0603
+ },
+ "lag_probability": [
+  0.544,
+  0.506,
+  0.495,
+  0.475,
+  0.474
+ ],
+ "tested": {
+  "from": "2024-07",
+  "to": "2026-11",
+  "days": 881,
+  "flagged_lagged_pct": 54.0,
+  "t": 10.1
+ }
+}
