@@ -1,0 +1,47 @@
+package app.signals.cryptodesk;
+
+/** Written by research/patterns.py. Name, text, textbook direction, cases, then percent beating the middle coin and verdict over 1 and 7 days. */
+final class PatternStats {
+    static final String[][] ROWS = {
+        {"doji_after_rise", "Doji after a rise", "-1", "9591", "47", "no clear effect", "48", "no clear effect"},
+        {"doji_after_fall", "Doji after a fall", "1", "11162", "48", "no clear effect", "47", "no clear effect"},
+        {"hammer", "Hammer", "1", "2606", "50", "no clear effect", "48", "no clear effect"},
+        {"hanging_man", "Hanging man", "-1", "1396", "49", "no clear effect", "51", "no clear effect"},
+        {"shooting_star", "Shooting star", "-1", "2002", "47", "no clear effect", "43", "worked"},
+        {"inverted_hammer", "Inverted hammer", "1", "1628", "48", "no clear effect", "47", "no clear effect"},
+        {"bullish_engulfing", "Bullish engulfing", "1", "14632", "46", "opposite", "47", "no clear effect"},
+        {"bearish_engulfing", "Bearish engulfing", "-1", "13635", "46", "no clear effect", "46", "no clear effect"},
+        {"piercing_line", "Piercing line", "1", "3861", "47", "no clear effect", "50", "no clear effect"},
+        {"dark_cloud", "Dark cloud cover", "-1", "4750", "48", "no clear effect", "45", "no clear effect"},
+        {"bullish_harami", "Bullish harami", "1", "8635", "48", "no clear effect", "49", "no clear effect"},
+        {"bearish_harami", "Bearish harami", "-1", "8658", "47", "no clear effect", "47", "no clear effect"},
+        {"morning_star", "Morning star", "1", "1092", "45", "no clear effect", "50", "no clear effect"},
+        {"evening_star", "Evening star", "-1", "1341", "47", "no clear effect", "50", "no clear effect"},
+        {"white_soldiers", "Three white soldiers", "1", "334", "45", "no clear effect", "46", "no clear effect"},
+        {"black_crows", "Three black crows", "-1", "457", "44", "no clear effect", "45", "no clear effect"},
+        {"breakout_up", "Close above the 20-day high", "1", "1861", "49", "no clear effect", "52", "no clear effect"},
+        {"breakout_down", "Close below the 20-day low", "-1", "5445", "52", "no clear effect", "50", "no clear effect"},
+        {"breakout_up_volume", "Close above the 20-day high on high volume", "1", "4821", "42", "opposite", "43", "opposite"},
+        {"breakout_down_volume", "Close below the 20-day low on high volume", "-1", "1449", "47", "no clear effect", "47", "no clear effect"},
+        {"golden_cross", "Golden cross, 50 over 200 days", "1", "677", "48", "no clear effect", "45", "no clear effect"},
+        {"death_cross", "Death cross, 50 under 200 days", "-1", "546", "50", "no clear effect", "49", "no clear effect"},
+        {"rsi_oversold", "RSI fell below 30", "1", "2406", "49", "no clear effect", "50", "no clear effect"},
+        {"rsi_overbought", "RSI rose above 70", "-1", "3715", "43", "worked", "46", "no clear effect"},
+        {"macd_up", "MACD crossed up", "1", "7671", "46", "opposite", "48", "no clear effect"},
+        {"macd_down", "MACD crossed down", "-1", "8131", "49", "no clear effect", "47", "no clear effect"},
+        {"double_bottom", "Double bottom", "1", "244", "46", "no clear effect", "45", "no clear effect"},
+        {"double_top", "Double top", "-1", "218", "51", "no clear effect", "49", "no clear effect"},
+        {"inverse_shoulders", "Inverse head and shoulders", "1", "343", "45", "no clear effect", "44", "no clear effect"},
+        {"head_shoulders", "Head and shoulders", "-1", "435", "52", "no clear effect", "48", "no clear effect"},
+        {"bullish_divergence", "Bullish RSI divergence", "1", "955", "46", "no clear effect", "49", "no clear effect"},
+        {"bearish_divergence", "Bearish RSI divergence", "-1", "1263", "48", "no clear effect", "49", "no clear effect"},
+        {"spring", "Wyckoff spring: false break of the 20-day low", "1", "2988", "46", "no clear effect", "48", "no clear effect"},
+        {"upthrust", "Wyckoff upthrust: false break of the 20-day high", "-1", "3400", "46", "no clear effect", "47", "no clear effect"},
+        {"value_up", "Close above the 60-day value area", "1", "6377", "45", "opposite", "46", "no clear effect"},
+        {"value_down", "Close below the 60-day value area", "-1", "7970", "50", "no clear effect", "48", "no clear effect"},
+        {"cloud_up", "Close above the Ichimoku cloud", "1", "4416", "46", "opposite", "45", "opposite"},
+        {"cloud_down", "Close below the Ichimoku cloud", "-1", "5887", "50", "no clear effect", "50", "no clear effect"},
+        {"pullback_up", "Pullback ended in an uptrend", "1", "4284", "46", "no clear effect", "46", "no clear effect"},
+        {"pullback_down", "Bounce ended in a downtrend", "-1", "5332", "50", "no clear effect", "48", "no clear effect"}
+    };
+}

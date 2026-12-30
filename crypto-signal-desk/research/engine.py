@@ -26,7 +26,7 @@ STABLE = {"USDC", "BUSD", "TUSD", "USDP", "FDUSD", "DAI", "USTC", "UST", "USDE",
 def load():
     """Return wide frames indexed by bar open time, one column per contract."""
     skip = set(json.loads((HERE / "not_coins.json").read_text()))
-    columns = {k: {} for k in ("open", "close", "high", "quote_volume", "taker_quote", "funding")}
+    columns = {k: {} for k in ("open", "close", "high", "low", "quote_volume", "taker_quote", "funding")}
     for path in sorted((DATA / "bars").glob("*.parquet")):
         name = path.stem
         live = re.sub(r"(SETTLED)+$", "", name)
@@ -38,7 +38,7 @@ def load():
         bars = bars[bars.quote_volume > 0]
         if len(bars) < 60 * DAY:
             continue
-        for k in ("open", "close", "high", "quote_volume", "taker_quote"):
+        for k in ("open", "close", "high", "low", "quote_volume", "taker_quote"):
             columns[k][name] = bars[k]
         funding = pd.read_parquet(DATA / "funding" / path.name)
         # A payment stamped 08:00:00.003 belongs to the bar that opens at 08:00.

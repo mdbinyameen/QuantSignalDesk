@@ -16,7 +16,7 @@ Verified the replay, dashboard regression suite, Worker build and validation, of
 
 ## Native Android market screen
 
-The launcher and home-screen widget chart now open a native Android screen with Kraken candles, candle inspection, one-minute refresh, and both fee-adjusted paper forecasts. The wallet control hands off to Uniswap for self-custody connection and swap approval. Forecasting and charting stay in the Android app. Android forecast tests check numerical parity against the verified web model. No real swaps were submitted during testing.
+The launcher opens the native Today screen, and the home-screen widget opens its coin. Both fee-adjusted paper forecasts, with Kraken candles, candle inspection and one-minute refresh, open from Explore. The wallet control hands off to Uniswap for self-custody connection and swap approval. Forecasting and charting stay in the Android app. Android forecast tests check numerical parity against the verified web model. No real swaps were submitted during testing.
 
 ## Native research app
 

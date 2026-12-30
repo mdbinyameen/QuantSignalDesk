@@ -66,12 +66,12 @@ def depth(raw, day):
     return {"bid1": side[-1], "ask1": side[1], "bid5": side[-5], "ask5": side[5], "depth_time": b.timestamp.median().hour}
 
 
-def row(job):
+def row(job, book=True):
     day, contract = job
     name, date = re.sub(r"(SETTLED)+$", "", contract), day.strftime("%Y-%m-%d")
     base = "/data/futures/um/daily/"
     m = get(f"{base}metrics/{name}/{name}-metrics-{date}.zip")
-    b = get(f"{base}bookDepth/{name}/{name}-bookDepth-{date}.zip", PART)
+    b = get(f"{base}bookDepth/{name}/{name}-bookDepth-{date}.zip", PART) if book else None
     return {"day": day, "contract": contract, **(positioning(m, day) if m else {}), **(depth(b, day) if b else {})}
 
 

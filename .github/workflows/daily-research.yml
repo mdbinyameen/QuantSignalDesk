@@ -1,17 +1,15 @@
 name: Daily lag-risk call
 
-# Saves one call a day to the research-data branch before its 24-hour window opens at 16:00 UTC.
-# Binance publishes the needed candles at a varying time in the morning, so later runs repeat until one succeeds.
+# Saves each engine's call to the research-data branch before its 24-hour window opens at 16:00 UTC.
+# GitHub often skips or delays scheduled starts by hours, so there are many. The first one to run waits for the data.
 on:
   workflow_dispatch:
   schedule:
-    - cron: '23 11 * * *'
-    - cron: '23 12 * * *'
-    - cron: '23 13 * * *'
-    - cron: '23 14 * * *'
+    - cron: '8,38 4-15 * * *'
 
 permissions:
   contents: write
+  actions: write     # to publish the dashboard as soon as a call is saved
 
 concurrency:
   group: daily-research
@@ -21,7 +19,7 @@ jobs:
   call:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -45,15 +43,13 @@ jobs:
           else
             git worktree add -q --orphan -b research-data store
           fi
-      - name: Test, then make the call
+      - name: Test
         run: |
           cd crypto-signal-desk/research
           python -W ignore test_daily.py
-          python -W ignore daily.py "$GITHUB_WORKSPACE/store" "$GITHUB_WORKSPACE/candles"
-      - name: Save the call
-        run: |
-          cd store
-          git add -A
-          git diff --cached --quiet && exit 0
-          git commit -q -m "Lag-risk call $(date -u +%F)"
-          git push -q origin research-data
+          python -W ignore test_daily2.py
+      - name: Wait for the data and save the calls
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: gh workflow run publish-pages.yml --ref main --repo ${{ github.repository }}
+        run: bash crypto-signal-desk/research/make_calls.sh "$GITHUB_WORKSPACE/store" "$GITHUB_WORKSPACE/candles"

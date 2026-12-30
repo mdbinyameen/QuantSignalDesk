@@ -51,8 +51,9 @@ public final class SignalWidget extends AppWidgetProvider {
   final int flags=PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT;
   v.setOnClickPendingIntent(R.id.refresh,PendingIntent.getBroadcast(c,1,refreshIntent(c),flags));
   v.setOnClickPendingIntent(R.id.settings,PendingIntent.getActivity(c,2,new Intent(c,MainActivity.class),flags));
-  v.setOnClickPendingIntent(R.id.body,PendingIntent.getActivity(c,3,new Intent(c,ForecastActivity.class),flags));
-  v.setOnClickPendingIntent(R.id.pair,PendingIntent.getActivity(c,3,new Intent(c,ForecastActivity.class),flags));
+  Intent open=new Intent(c,DeskActivity.class).putExtra("tab",1).putExtra("coin",coin).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+  v.setOnClickPendingIntent(R.id.body,PendingIntent.getActivity(c,3,open,flags));
+  v.setOnClickPendingIntent(R.id.pair,PendingIntent.getActivity(c,3,open,flags));
   v.setTextViewText(R.id.pair,Market.COINS[coin]+" · "+Market.LABELS[frame]);
   long now=System.currentTimeMillis();
   if(s==null){

@@ -58,7 +58,31 @@ The plan was written before any result was seen: `crypto-signal-desk/research/PL
 - **Control:** the same model trained on shuffled outcomes scored an IC of -0.009.
 - **Live version:** Binance publishes funding monthly, so a daily model must leave it out. M2 without funding scored +0.099, which is level with M1. This was checked after the main test.
 
-July 2024 through November 2026 had already been used to test V1, so this is a comparison and not final proof. That needs days from December 2026 onward. The second engine is not used by the app yet.
+July 2024 through November 2026 had already been used to test V1, so this is a comparison and not final proof. That needs days from December 2026 onward.
+
+### Daily call from the second engine
+
+`daily2.py` runs beside the first engine, from the same candles plus the day's positioning. It uses M2 without funding, trained once on outcomes through November 2026 (`fit.py`, `engine2.txt`). In walk-forward testing its lowest fifth lagged 56.3% of the time over 1,064 days. Published chances come from 2024 and 2025 and held up in 2026: 56.0% against 56.6% for the lowest fifth, 44.0% against 41.8% for the highest.
+
+Each reason in the app shows the coin's value, where it stands among coins and how often coins at that level lagged from January 2024 to November 2026 (`tenths.py`). These rates describe one input at a time and come from the same period used to choose the model. Both engines keep separate live scorecards, and the app compares them on the same days.
+
+### Technical indicators
+
+The plan was written first: `PLAN_V3.md`. Sixteen indicators, including RSI, MACD, ADX, Bollinger position, ATR, moving-average distance, beta and illiquidity, raised the rank IC from 0.098 to 0.100. The gain is not distinguishable from luck (t 1.0, 2.4 needed), so they were left out.
+
+## Classic chart patterns
+
+Forty patterns in the style of Murphy, Nison, Bulkowski, Wyckoff and Grimes were tested on daily candles from 2020 to November 2026. The rules are our own simple versions, not text from the books. The plan is `PLAN_V4.md`.
+
+| Result | Patterns |
+|---|---|
+| As textbooks say, 2 | Shooting star, RSI rising above 70. Both warn of a fall. |
+| Opposite, 5 | Bullish engulfing, 20-day breakout on high volume, MACD crossing up, close above the 60-day value area, close above the Ichimoku cloud. Coins lagged after each. |
+| No clear effect, 33 | All others, including head and shoulders, double tops and bottoms, golden and death crosses, hammers and Wyckoff springs. |
+
+No bullish pattern was followed by measurably better results than the middle coin. The strongest effect was the high-volume breakout: 42% beat the middle coin the next day, over 4,821 cases.
+
+Limits: a second check against coins of similar volatility was added after the first result, and it could only remove findings. The figures compare coins with each other and ignore costs. They do not show that trading a pattern makes money. The test used Binance prices and dollar volume, while the app draws patterns from Kraken candles with volume counted in coins, so a few high-volume labels can differ.
 
 ## Trend rule
 
@@ -76,3 +100,31 @@ Falls were smaller mainly because the rule held little. Holding the same coins a
 ## Limits
 
 Binance perpetual prices stand in for Kraken spot. Cases on the same day are related, so 1,580 cases carry less information than 1,580 independent ones. The hold-out is now used, so any new rule needs later data to confirm it. No signal from this study is used to recommend a trade.
+
+## Direction: up or down
+
+The plan was written first: `PLAN_V5.md`. Two models tried to predict whether each coin would rise, from 1 January 2024 to November 2026. None passed, so the app shows no direction call from this work.
+
+| Model | Hold | Right | Always saying "fall" | Brier gain, t | After costs, per trade |
+|---|---|---|---|---|---|
+| Logistic | 1 day | 53.5% | 53.6% | 1.5 | -0.09% |
+| LightGBM | 1 day | 52.1% | 53.6% | -2.9 | -0.17% |
+| Logistic | 7 days | 56.4% | 58.1% | 0.3 | +0.14% (t 0.3) |
+| LightGBM | 7 days | 54.2% | 58.1% | -1.7 | -0.09% |
+
+A t above 2.5 was needed. On BTC, ETH, SOL, TAO, HYPE and PUMP the one-day models were right 51% of the time. The shuffled control showed no skill.
+
+### Again, with more data and techniques
+
+`PLAN_V6.md` added options-implied volatility, futures premium, spot-market buying, on-chain activity, crowd mood, stocks, the dollar and bond yields, for 20 large coins. Five techniques were tested: logistic regression, LightGBM, extra trees, a neural network and their average. None passed. Right calls ranged from 49.5% to 51.7% over 1 day and from 49.0% to 52.7% over 7 days, against 50.5% and 52.9% for always saying "fall". The most confident tenth of calls was right 50% to 58% of the time.
+
+## A 90% price range
+
+How far prices move is easier to predict than which way. The rule combines the last day's, week's and month's high-low ranges, and was tested walk-forward on the same 20 coins from 2024 to November 2026. It counts the highest and lowest price during the hold, not only the close.
+
+| Hold | Stayed inside | By year | BTC, ETH, SOL, TAO, HYPE, PUMP | Average size, each side |
+|---|---|---|---|---|
+| 1 day | 90.7% | 89.9% to 91.3% | 89.5% to 92.5% | 9.9% |
+| 7 days | 91.5% | 90.6% to 93.0% | 90.3% to 93.9% | 32.0% |
+
+It met the pass mark set beforehand and had the narrowest range of the three methods. Misses come in clusters, because coins fall together. The test used Binance futures prices, while the app uses Kraken prices and shows each coin's own hit rate there.

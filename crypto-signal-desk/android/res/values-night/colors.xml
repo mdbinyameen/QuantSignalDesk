@@ -1,11 +1,14 @@
 <resources>
-  <color name="paper">#1E1A15</color>
-  <color name="card">#2A251E</color>
-  <color name="ink">#F1E8D6</color>
-  <color name="text">#C9BDA8</color>
-  <color name="green">#8CC9A1</color>
-  <color name="red">#E8938A</color>
-  <color name="amber">#E0B469</color>
-  <color name="rule">#4A4236</color>
-  <color name="button">#3D362B</color>
+  <color name="paper">#0F181E</color>
+  <color name="card">#19252D</color>
+  <color name="ink">#E8EFF3</color>
+  <color name="text">#A3B3BD</color>
+  <color name="green">#7CCBA4</color>
+  <color name="red">#F0958F</color>
+  <color name="amber">#E2B565</color>
+  <color name="rule">#2B3A44</color>
+  <color name="button">#24333C</color>
+  <color name="accent">#7CC4D4</color>
+  <color name="fill">#23434D</color>
+  <color name="on_accent">#0F181E</color>
 </resources>
