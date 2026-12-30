@@ -137,7 +137,7 @@ final class Market {
   return j.getJSONObject("result");
  }
  private static String get(String address) throws IOException{return get(address,320_000);}
- private static String get(String address,int limit) throws IOException{
+ static String get(String address,int limit) throws IOException{
   long start=android.os.SystemClock.elapsedRealtime();
   HttpsURLConnection h=(HttpsURLConnection)new URL(address).openConnection();
   h.setConnectTimeout(2800); h.setReadTimeout(2800); h.setInstanceFollowRedirects(false);

@@ -36,6 +36,10 @@ public final class DeskActivity extends DeskScreen {
     private Movers.Ranking movers;
     private long moversAt;
     private boolean moversLoading, moversFailed;
+    private static final double[] SIZES = {100, 1_000, 10_000, 100_000};
+    private Venues.Result books;
+    private int booksCoin = -1, size = 1;
+    private boolean booksLoading, showBooks, showFutures;
     private LagRisk lagRisk;
     private long lagAt;
     private boolean lagLoading, lagFailed, showLag;
@@ -79,6 +83,7 @@ public final class DeskActivity extends DeskScreen {
         refresh(false);
         loadFourHour(false);
         if (tab == MOVERS) loadTab();
+        if (tab == RESEARCH && showBooks) loadBooks(false);
     }
 
     private void loadTab() {
@@ -105,6 +110,7 @@ public final class DeskActivity extends DeskScreen {
         scroll.scrollTo(0, 0);
         render();
         if (tab == MOVERS) loadTab();
+        if (tab == RESEARCH && showBooks) loadBooks(false);
     }
 
     private void refresh(boolean force) {
@@ -210,6 +216,115 @@ public final class DeskActivity extends DeskScreen {
             });
         });
     }
+
+    /** Order books change every second, so they are kept for one minute only and never saved. */
+    private void loadBooks(boolean force) {
+        int index = coin;
+        if (booksLoading || (!force && books != null && booksCoin == index && System.currentTimeMillis() - books.time < 60_000)) return;
+        booksLoading = true;
+        render();
+        io.execute(() -> {
+            Venues.Result latest = null;
+            try {
+                latest = Venues.load(index);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            Venues.Result result = latest;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                booksLoading = false;
+                if (result != null) {
+                    books = result;
+                    booksCoin = index;
+                }
+                if (tab != RESEARCH || !showBooks) return;
+                render();
+                if (index != coin) loadBooks(false);
+            });
+        });
+    }
+
+    private void renderBooks() {
+        Venues.Result r = booksCoin == coin ? books : null;
+        if (booksLoading) text(content, "Reading " + Market.COINS[coin] + " order books from nine exchanges…", 14, SignalWidget.TEXT, false);
+        if (r != null && r.books.isEmpty()) text(content, "No exchange answered. Check your connection.", 15, SignalWidget.AMBER, false);
+        else if (r != null) {
+            List<Depth.Book> spot = Depth.only(r.books, false), futures = Depth.only(r.books, true), shown = showFutures ? futures : spot;
+            text(content, "Snapshot at " + UTC.format(Instant.ofEpochMilli(r.time)) + " · " + spot.size() + " spot and " + futures.size() + " futures books"
+                + (r.missing.isEmpty() ? "" : "\nNo usable data: " + String.join(", ", r.missing)), 13, SignalWidget.TEXT, false);
+
+            Depth.Near s = Depth.near(spot), f = Depth.near(futures);
+            LinearLayout reading = card(content);
+            text(reading, "Spot, futures and options", 18, SignalWidget.INK, true);
+            text(reading, Depth.reading(s.balance(), f.balance()), 15, SignalWidget.INK, false);
+            nearRows(reading, "Spot", s);
+            nearRows(reading, "Futures", f);
+            row(reading, "Futures price against spot", String.format(Locale.US, "%+.3f%%", 100 * Depth.premium(r.books)), SignalWidget.INK);
+            if (r.options != null) {
+                Depth.Options o = r.options;
+                row(reading, "Options: expected daily move\nFrom Deribit prices, up or down", "±" + percent(o.dayMove()), SignalWidget.INK);
+                row(reading, "Options: puts per call\nOpen contracts", number(o.puts / o.calls), SignalWidget.INK);
+                row(reading, "Strikes with most open contracts\nCall / put", dollars(o.callStrike) + " / " + dollars(o.putStrike), SignalWidget.INK);
+            } else if (!Venues.hasOptions(coin)) text(reading, "Options are shown for BTC and ETH only.", 13, SignalWidget.TEXT, false);
+            text(reading, "Balance compares buy and sell orders within 0.25% of the price: +100% is all buy orders, −100% all sell orders. None of these readings has been tested as a predictor, so they do not change the lag-risk score.", 13, SignalWidget.TEXT, false);
+
+            LinearLayout heat = card(content);
+            text(heat, "Liquidity heatmap", 18, SignalWidget.INK, true);
+            Spinner kind = picker(heat, "Market", new String[]{"Spot", "Futures"}, showFutures ? 1 : 0);
+            kind.setOnItemSelectedListener(listener(() -> {
+                if ((kind.getSelectedItemPosition() == 1) == showFutures) return;
+                showFutures = !showFutures;
+                render();
+            }));
+            if (shown.isEmpty()) text(heat, "No data for this market.", 15, SignalWidget.TEXT, false);
+            else {
+                TextView detail = new TextView(this);
+                HeatMap map = new HeatMap(this, shown, detail::setText);
+                heat.addView(map, new LinearLayout.LayoutParams(-1, dp(340)));
+                detail.setText("Tap a cell for its amount.");
+                detail.setTextSize(14);
+                detail.setTextColor(getColor(SignalWidget.INK));
+                detail.setPadding(0, dp(6), 0, dp(6));
+                heat.addView(detail);
+                text(heat, "Red rows are sell orders above the price, green rows buy orders below it. Stronger colour means more dollars. A dot means the free feed does not reach that far.", 13, SignalWidget.TEXT, false);
+                walls(heat, "Sell walls", Depth.walls(shown, false), Depth.mid(shown), SignalWidget.RED);
+                walls(heat, "Buy walls", Depth.walls(shown, true), Depth.mid(shown), SignalWidget.GREEN);
+                text(heat, "A wall holds at least 2.5 times what the same exchanges usually hold per row. Large orders can be fake and vanish in seconds.", 13, SignalWidget.TEXT, false);
+            }
+
+            LinearLayout cost = card(content);
+            text(cost, "What a spot order would cost", 18, SignalWidget.INK, true);
+            String[] amounts = new String[SIZES.length];
+            for (int i = 0; i < amounts.length; i++) amounts[i] = dollars(SIZES[i]);
+            Spinner amount = picker(cost, "Order size", amounts, size);
+            amount.setOnItemSelectedListener(listener(() -> {
+                if (amount.getSelectedItemPosition() == size) return;
+                size = amount.getSelectedItemPosition();
+                render();
+            }));
+            for (Depth.Book b : spot) row(cost, b.venue, slip(b.slip(SIZES[size], true)) + " buy   " + slip(b.slip(SIZES[size], false)) + " sell", SignalWidget.INK);
+            text(cost, "Price slip against the middle price for an immediate order. Trading fees are extra and usually larger. Some exchanges listed here may not serve your country.", 13, SignalWidget.TEXT, false);
+        }
+        if (!booksLoading) button(content, "Refresh", () -> loadBooks(true));
+        text(content, "Each refresh contacts the nine exchanges, and Deribit for BTC and ETH, directly from this phone and can use over 1 MB of data. Sizes quoted in USDT are treated as dollars.", 13, SignalWidget.TEXT, false);
+    }
+
+    private void nearRows(LinearLayout root, String name, Depth.Near n) {
+        row(root, name + " balance\n" + dollars(n.bids) + " buy / " + dollars(n.asks) + " sell, " + n.venues + (n.venues == 1 ? " exchange" : " exchanges"),
+            Double.isNaN(n.balance()) ? "—" : String.format(Locale.US, "%+.0f%%", 100 * n.balance()), SignalWidget.INK);
+        if (n.counted > 0) row(root, name + " order count\n" + n.counted + (n.counted == 1 ? " exchange shares" : " exchanges share") + " it, average " + dollars(n.orderDollars / n.orders),
+            String.format(Locale.US, "%,.0f", n.orders), SignalWidget.INK);
+    }
+
+    private void walls(LinearLayout root, String title, List<Depth.Wall> walls, double mid, int color) {
+        List<String> lines = new ArrayList<>();
+        for (Depth.Wall w : walls.subList(0, Math.min(3, walls.size())))
+            lines.add(String.format(Locale.US, "%s near %s (%+.1f%%), %.1f times usual, %d exchanges", dollars(w.dollars), Movers.price(mid * (1 + (w.from() + w.to()) / 2)), 100 * w.to(), w.times, w.venues));
+        bullets(root, title, lines, color);
+    }
+
+    private static String slip(double x) { return Double.isNaN(x) ? "too large" : String.format(Locale.US, "%.3f%%", 100 * x); }
 
     private void loadLagRisk(boolean force) {
         long now = System.currentTimeMillis();
@@ -406,7 +521,7 @@ public final class DeskActivity extends DeskScreen {
         LinearLayout about = card(content);
         text(about, "Privacy and risk", 18, SignalWidget.INK, true);
         text(about, "Quant Signal Desk has no account, ads or tracking. Your holdings and settings stay on this device and are deleted when you uninstall. "
-            + "Prices come directly from Kraken. The Movers tab also uses CoinGecko and a daily research file on GitHub. Each can see your IP address like any website. This app is not affiliated with them.\n\n"
+            + "Prices come directly from Kraken. The Movers tab also uses CoinGecko and a daily research file on GitHub, and the Liquidity view contacts nine exchanges and Deribit. Each can see your IP address like any website. This app is not affiliated with them.\n\n"
             + "For research only. This is not financial advice, and crypto can lose all of its value.", 14, SignalWidget.TEXT, false);
         button(about, "Read the privacy policy", () -> {
             try {
@@ -431,12 +546,23 @@ public final class DeskActivity extends DeskScreen {
 
     private void renderResearch() {
         text(content, "Research", 29, SignalWidget.INK, true);
-        renderStatus(content);
+        if (!showBooks) renderStatus(content);
+        Spinner view = picker(content, "Show", new String[]{"Research note", "Liquidity: spot, futures and options"}, showBooks ? 1 : 0);
+        view.setOnItemSelectedListener(listener(() -> {
+            if ((view.getSelectedItemPosition() == 1) == showBooks) return;
+            showBooks = !showBooks;
+            render();
+            if (showBooks) loadBooks(false);
+        }));
         Spinner picker = picker(content, "USD spot pair", Market.COINS, coin);
         picker.setOnItemSelectedListener(listener(() -> {
             int chosen = picker.getSelectedItemPosition();
-            if (chosen != coin) { select(chosen); render(); }
+            if (chosen != coin) { select(chosen); render(); if (showBooks) loadBooks(false); }
         }));
+        if (showBooks) {
+            renderBooks();
+            return;
+        }
         Market.Snapshot market = markets[coin];
         Research.Asset a = assets[coin];
         LinearLayout chartCard = card(content);
