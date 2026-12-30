@@ -70,6 +70,20 @@ Each reason in the app shows the coin's value, where it stands among coins and h
 
 The plan was written first: `PLAN_V3.md`. Sixteen indicators, including RSI, MACD, ADX, Bollinger position, ATR, moving-average distance, beta and illiquidity, raised the rank IC from 0.098 to 0.100. The gain is not distinguishable from luck (t 1.0, 2.4 needed), so they were left out.
 
+## Classic chart patterns
+
+Forty patterns in the style of Murphy, Nison, Bulkowski, Wyckoff and Grimes were tested on daily candles from 2020 to November 2026. The rules are our own simple versions, not text from the books. The plan is `PLAN_V4.md`.
+
+| Result | Patterns |
+|---|---|
+| As textbooks say, 2 | Shooting star, RSI rising above 70. Both warn of a fall. |
+| Opposite, 5 | Bullish engulfing, 20-day breakout on high volume, MACD crossing up, close above the 60-day value area, close above the Ichimoku cloud. Coins lagged after each. |
+| No clear effect, 33 | All others, including head and shoulders, double tops and bottoms, golden and death crosses, hammers and Wyckoff springs. |
+
+No bullish pattern was followed by measurably better results than the middle coin. The strongest effect was the high-volume breakout: 42% beat the middle coin the next day, over 4,821 cases.
+
+Limits: a second check against coins of similar volatility was added after the first result, and it could only remove findings. The figures compare coins with each other and ignore costs. They do not show that trading a pattern makes money. The test used Binance prices and dollar volume, while the app draws patterns from Kraken candles with volume counted in coins, so a few high-volume labels can differ.
+
 ## Trend rule
 
 `trend.py` tests a published long-or-cash rule with fixed settings (`PLAN_TREND.md`). From May 2025 through November 2026, at 0.43% per trade:

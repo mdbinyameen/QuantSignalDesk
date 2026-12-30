@@ -7,6 +7,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -594,6 +595,7 @@ public final class DeskActivity extends DeskScreen {
         chartCard.addView(ohlc);
         if (market != null) chart.update(market.bars);
         renderDeepDive(a);
+        if (market != null) renderPatterns(market);
         if (a == null) {
             text(content, loading ? "Loading one year of history…" : market == null ? "Not loaded." : "Analysis needs one year of gap-free daily candles for this coin and BTC.", 15, SignalWidget.TEXT, false);
             return;
@@ -698,6 +700,33 @@ public final class DeskActivity extends DeskScreen {
             bullets(card, "Strengths", d.supports(), SignalWidget.GREEN);
         }
         text(card, "Supply and volume from CoinGecko. MVRV from Coin Metrics community data, for BTC, ETH, XRP, ADA, LINK and DOGE only.", 13, SignalWidget.TEXT, false);
+    }
+
+    private void renderPatterns(Market.Snapshot market) {
+        List<SignalMath.Bar> bars = market.bars;
+        LinearLayout card = card(content);
+        text(card, "Chart patterns, last 7 days", 18, SignalWidget.INK, true);
+        if (bars.size() < 60 || !Research.contiguous(bars)) {
+            text(card, "Needs 60 gap-free daily candles.", 15, SignalWidget.TEXT, false);
+            return;
+        }
+        List<Patterns.Hit> hits = Patterns.detect(bars);
+        int shown = 0;
+        for (int i = hits.size() - 1; i >= 0; i--) {
+            Patterns.Hit h = hits.get(i);
+            if (h.index < bars.size() - 7) break;
+            boolean weak = Patterns.weak(h.name);
+            row(card, Patterns.title(h.name), LocalDate.ofEpochDay(bars.get(h.index).time / Research.DAY).toString(), weak ? SignalWidget.RED : SignalWidget.TEXT);
+            text(card, Patterns.evidence(h.name), 14, weak ? SignalWidget.INK : SignalWidget.TEXT, false);
+            shown++;
+        }
+        if (shown == 0) text(card, "None of the 40 patterns we check appeared.", 15, SignalWidget.TEXT, false);
+        double[] area = Patterns.profile(bars);
+        text(card, "Volume profile, last 60 days", 15, SignalWidget.INK, true);
+        row(card, "Busiest price", Movers.price(area[0]), SignalWidget.INK);
+        row(card, "Value area\n70% of trading happened here", Movers.price(area[1]) + " – " + Movers.price(area[2]), SignalWidget.INK);
+        text(card, "We tested 40 classic patterns on crypto from 2020 to November 2026. Two worked as textbooks say, five did the opposite and the rest showed no clear effect. "
+            + "Red marks patterns after which coins tended to lag. Volume profile levels are a description, not a signal.", 13, SignalWidget.TEXT, false);
     }
 
     private void loadDives() {

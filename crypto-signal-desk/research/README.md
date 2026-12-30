@@ -8,6 +8,6 @@ Cross-sectional crypto study and the daily lag-risk call. Results and limits are
 
 **Second engine.** `flows.py` downloads open interest, positioning and order-book depth into `catalog/flows` (47 months took about 30 minutes). `model.py` then runs the comparison planned in `PLAN_V2.md`, `live_variant.py` checks a version that can run daily, and `trend.py` tests the rule in `PLAN_TREND.md`.
 
-**Second engine, live.** The same workflow runs `daily2.py` after `daily.py`. `make_calls.sh` waits for Binance's archive, because GitHub starts scheduled jobs hours late or not at all. `fit.py` trained `engine2.txt`, `tenths.py` measured the evidence in `rules2.json`, and `technical.py` tested the indicators planned in `PLAN_V3.md`. Do not retrain the model without starting a new live record.
+**Second engine, live.** The same workflow runs `daily2.py` after `daily.py`. `make_calls.sh` waits for Binance's archive, because GitHub starts scheduled jobs hours late or not at all. `fit.py` trained `engine2.txt`, `tenths.py` measured the evidence in `rules2.json`, and `technical.py` tested the indicators planned in `PLAN_V3.md`. `patterns.py` tested the chart patterns planned in `PLAN_V4.md` and writes the app's `PatternStats.java`. Do not retrain the model without starting a new live record.
 
-**Checks.** `python test_daily.py`, `python test_model.py`, `python test_daily2.py` and `python test_technical.py`.
+**Checks.** `python test_daily.py`, `python test_model.py`, `python test_daily2.py`, `python test_technical.py` and `python test_patterns.py`.
