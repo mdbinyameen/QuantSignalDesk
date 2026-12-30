@@ -1,6 +1,5 @@
 package app.signals.cryptodesk;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -40,52 +39,26 @@ public final class ForecastActivity extends DeskScreen {
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(getColor(BACKGROUND));
-        getWindow().setNavigationBarColor(getColor(PANEL));
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(getColor(BACKGROUND));
-        LinearLayout root = stack();
-        scroll.addView(root);
-        scroll.setFillViewport(true);
-        root.setPadding(dp(20), dp(12), dp(20), dp(24));
-        LinearLayout screen = stack(), bar = tabBar();
-        screen.setBackgroundColor(getColor(BACKGROUND));
-        screen.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-        screen.addView(bar);
-        selectTab(TABS.length - 1);
-        screen.setOnApplyWindowInsetsListener((view, insets) -> {
-            int left = Math.max(gutter(this), insets.getSystemWindowInsetLeft());
-            int right = Math.max(gutter(this), insets.getSystemWindowInsetRight());
-            scroll.setPadding(left, insets.getSystemWindowInsetTop(), right, 0);
-            bar.setPadding(left, 0, right, insets.getSystemWindowInsetBottom());
-            return insets;
-        });
-        setContentView(screen);
-
-        text(root, "Forecasts", 29, SignalWidget.INK, true);
-        coin = picker(root, "USD spot pair", Market.COINS,
+        LinearLayout root = page("Paper forecasts");
+        text(root, "This older model did not pass our tests. It is here for comparison. Do not trade on it.", 16, SignalWidget.AMBER, false);
+        coin = picker(root, "Coin", Market.COINS,
             Math.max(0, Math.min(Market.COINS.length - 1,
                 Market.prefs(this).getInt("native_pair", Market.coin(this)))));
-        LinearLayout marketPanel = card(root);
-        text(marketPanel, "Kraken · 4H candlesticks", 17, SignalWidget.INK, true);
-        price = text(marketPanel, "—", 31, SignalWidget.INK, true);
-        marketStatus = text(marketPanel, "Loading Kraken data…", 13, SignalWidget.TEXT, false);
+        LinearLayout marketPanel = group(root, "Four-hour candles");
+        price = figure(marketPanel, "—");
+        marketStatus = text(marketPanel, "Loading prices from Kraken…", 14, SignalWidget.TEXT, false);
         ohlc = new TextView(this);
         ohlc.setTextColor(getColor(SignalWidget.TEXT));
-        ohlc.setTextSize(13);
+        ohlc.setTextSize(14);
         chart = new CandleChart(this, this::inspect);
         marketPanel.addView(chart, new LinearLayout.LayoutParams(-1, dp(208)));
         marketPanel.addView(ohlc);
-        button(marketPanel, "Refresh chart", this::refresh);
+        button(marketPanel, "Update prices", this::refresh);
 
-        text(root, "Paper forecasts", 22, SignalWidget.INK, true);
-        text(root, "Dashboard action · Hold", 15, SignalWidget.AMBER, true);
-        fee = picker(root, "Kraken taker fee per fill", new String[]{"80 bp · entry tier", "38 bp · lower tier"},
+        fee = picker(root, "Your Kraken fee for each buy or sell", new String[]{"0.80%, entry level", "0.38%, lower level"},
             Market.prefs(this).getInt("native_fee", 80) == 38 ? 1 : 0);
-        outcome24 = forecastCard(root, "24-hour hold");
-        outcome72 = forecastCard(root, "72-hour hold");
-
-        button(root, "Home-screen widget settings", () -> startActivity(new Intent(this, MainActivity.class)));
+        outcome24 = forecastCard(root, "Over 24 hours");
+        outcome72 = forecastCard(root, "Over 72 hours");
 
         coin.setOnItemSelectedListener(listener(() -> {
             int index = coin.getSelectedItemPosition();
@@ -96,13 +69,6 @@ public final class ForecastActivity extends DeskScreen {
             Market.prefs(this).edit().putInt("native_fee", selectedFee()).apply();
             renderForecasts();
         }));
-    }
-
-    @Override void open(int index) {
-        if (index == TABS.length - 1) return;
-        startActivity(new Intent(this, DeskActivity.class).putExtra("tab", index)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
-        finish();
     }
 
     @Override protected void onResume() {
@@ -168,14 +134,14 @@ public final class ForecastActivity extends DeskScreen {
 
     private void renderMarket(String status) {
         price.setText(asset == null ? "—" : Market.COINS[currentCoin] + " " + Market.price(asset.price));
-        marketStatus.setText(asset == null ? status : status + " · Last price " + timestamp(asset.fetched / 1000));
+        marketStatus.setText(asset == null ? status : status + ". Price from " + timestamp(asset.fetched / 1000));
         chart.update(asset == null ? Collections.emptyList() : asset.bars);
     }
 
     private void renderForecasts() {
         long now = System.currentTimeMillis();
         if (!fresh(asset, now) || !fresh(bitcoin, now)) {
-            String status = loading ? "Waiting for fresh Kraken data…" : "Hold · Fresh asset and BTC data required.";
+            String status = loading ? "Waiting for fresh Kraken data…" : "No forecast. It needs fresh prices for this coin and BTC.";
             outcome24.setText(status);
             outcome72.setText(status);
             return;
@@ -191,26 +157,24 @@ public final class ForecastActivity extends DeskScreen {
 
     private void inspect(SignalMath.Bar bar) {
         ohlc.setText(bar == null ? "Closed candles appear after the first update." :
-            timestamp(bar.time) + " · Candle open\nO " + Market.price(bar.open) +
-            "   H " + Market.price(bar.high) + "\nL " + Market.price(bar.low) + "   C " + Market.price(bar.close));
+            timestamp(bar.time) + "\nOpen " + Market.price(bar.open) +
+            "   High " + Market.price(bar.high) + "\nLow " + Market.price(bar.low) + "   Close " + Market.price(bar.close));
     }
 
     private void show(TextView target, PaperForecast.Result view) {
         if (view == null) {
-            target.setText("Hold · Missing, stale, or incomplete candles.");
+            target.setText("No forecast. Some candles are missing or out of date.");
             return;
         }
-        target.setText("Paper " + view.side + " · " + signed(view.gross) + " underlying\n" +
-            signed(view.longNet) + " long net   /   " + signed(view.shortNet) + " short net\n" +
-            view.reason + "\nEntry " + timestamp(view.entry) + "\nExit " + timestamp(view.exit));
+        target.setText("On paper: " + (view.side.equals("Hold") ? "do nothing" : view.side.toLowerCase(Locale.US)) + "\nExpected price move " + signed(view.gross) +
+            "\nAfter costs, betting on a rise " + signed(view.longNet) + "\nAfter costs, betting on a fall " + signed(view.shortNet) +
+            "\n" + view.reason + "\nFrom " + timestamp(view.entry) + " to " + timestamp(view.exit));
     }
 
     private static String signed(double n) { return String.format(Locale.getDefault(), "%+.2f%%", n); }
     private static String timestamp(long sec) { return UTC.format(Instant.ofEpochSecond(sec)); }
     private int selectedFee() { return fee.getSelectedItemPosition() == 1 ? 38 : 80; }
     private TextView forecastCard(LinearLayout root, String title) {
-        LinearLayout card = card(root);
-        text(card, title, 18, SignalWidget.INK, true);
-        return text(card, "Waiting for Kraken…", 15, SignalWidget.TEXT, false);
+        return text(group(root, title), "Waiting for Kraken…", 16, SignalWidget.INK, false);
     }
 }

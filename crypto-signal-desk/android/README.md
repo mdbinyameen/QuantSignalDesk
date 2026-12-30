@@ -1,17 +1,17 @@
 # Quant Signal Desk for Android
 
-The native Android 8.0+ app opens on five tabs.
+The native Android 8.0+ app opens on four tabs. Each screen states the answer first and keeps the figures in rows that open when tapped.
 
-- **Markets** scores the crypto regime from 0 to 100 and summarizes eleven coins. TAO, HYPE and PUMP are tracked but do not enter the score.
-- **Research** gives each coin a stance with its supporting evidence and risks. A technical read shows weekly, daily and four-hour trend, RSI, MACD, ADX, volume and the nearest support and resistance. The tab also covers volatility, value at risk, expected shortfall, drawdown, Sharpe, beta, futures funding and a costed replay of the 200-day trend rule.
-- The **Deep dive** card in Research puts the second engine's call first, with each reason's actual value and how often coins at that level lagged in testing. It then lists supply, dilution, trading and on-chain value as untested facts. Figures come from CoinGecko and Coin Metrics.
-- The **Chart patterns** card in Research lists classic patterns from the last 7 days, what textbooks expect and what followed in our test, plus a 60-day volume profile. Patterns do not change the engine's call.
-- The **90% price range** card in Research shows the range each coin should stay inside for 1 and 7 days, and how often that held for that coin. It does not predict direction.
-- The **Leverage risk** card in Research is paper only. For 3x, 5x, 10x and 20x it shows the price that would wipe out the stake, and how often that happened to a position opened on each past day.
-- The **Liquidity** view in Research combines live order books from Kraken, Coinbase, Binance, OKX, Bybit, Bitfinex, KuCoin, Gate and Bitstamp, spot and perpetual futures, with Deribit options for BTC and ETH. It shows a heatmap, order walls, buy and sell balance, order counts where exchanges share them, and the price slip for an order size. Free feeds cover different distances from the price, so uncovered cells are marked as unknown. These readings are untested as predictors.
-- **Portfolio** takes your coin quantities, cash and the most you could accept losing. It shows how much coin risk fits that limit, what to reduce, warnings per coin, how new money could be spread, and then risk, stress tests and each coin's share of risk. Entries stay on the device.
-- **Movers** scans CoinGecko's 1,000 most-traded coins and lists established ones that are up at least 1% in 24 hours. A coin needs a live Kraken USD market at a matching price with $100,000 daily volume, $50 million market value and $1 million total daily volume. The screen removes most throwaway tokens, but it cannot prove a project is honest and does not predict returns. Its **Lag risk** view shows a daily call on which liquid coins look more likely to trail the middle coin, with the math and a live record. `../research` makes the call and `../../docs/CROSS_SECTIONAL.md` explains the study.
-- **Forecasts** shows the paper forecasts described below.
+- **Today** says whether the market is weak, mixed or strong, from a 0 to 100 score, and lists your coins first and then the rest of the eleven. TAO, HYPE and PUMP are tracked but do not enter the score.
+- **Coins** draws 60 days of prices that open into a fan: the range where the price normally stays over the next 7 days. Below it are a plain verdict, coin facts, and rows for trend signals, risk numbers, futures, daily candles, a costed replay of the 200-day trend rule and a position size.
+- The verdict in Coins puts the second engine's call with the trend, and **Why, in the engine's words** gives each reason's actual value and how often coins at that level lagged in testing. It then lists supply, dilution, trading and on-chain value as untested facts. Figures come from CoinGecko and Coin Metrics.
+- **Chart patterns** in Coins lists classic patterns from the last 7 days, what textbooks expect and what followed in our test, plus a 60-day volume profile. Patterns do not change the engine's call.
+- **What is normal** in Coins shows the range each coin should stay inside for 1 and 7 days, and how often that held for that coin. It does not predict direction.
+- **Borrowing to trade** in Coins is for learning only. For 3x, 5x, 10x and 20x it shows the price that would wipe out the stake, and how often that happened to a position opened on each past day.
+- **Orders waiting on exchanges** in Coins combines live order books from Kraken, Coinbase, Binance, OKX, Bybit, Bitfinex, KuCoin, Gate and Bitstamp, spot and perpetual futures, with Deribit options for BTC and ETH. It shows a heatmap, order walls, buy and sell balance, order counts where exchanges share them, and the price slip for an order size. Free feeds cover different distances from the price, so uncovered cells are marked as unknown. These readings are untested as predictors.
+- **My money** takes your coin quantities, cash and the most you could accept losing. It shows how much coin risk fits that limit, what to reduce, warnings per coin, how new money could be spread, and then risk, stress tests and each coin's share of risk. Entries stay on the device.
+- **Explore** scans CoinGecko's 1,000 most-traded coins and lists established ones that are up at least 1% in 24 hours. A coin needs a live Kraken USD market at a matching price with $100,000 daily volume, $50 million market value and $1 million total daily volume. The screen removes most throwaway tokens, but it cannot prove a project is honest and does not predict returns. Its **Weak today** view shows a daily call on which liquid coins look more likely to trail the middle coin, with the math and a live record. `../research` makes the call and `../../docs/CROSS_SECTIONAL.md` explains the study.
+- **Paper forecasts**, opened from Explore, shows the older model described below. It did not pass its tests.
 
 The first three tabs use up to 720 closed daily Kraken candles and Kraken Futures tickers. They refresh when opened if data is over 15 minutes old. Analysis needs one gap-free year for the coin and BTC. Risk figures replay past returns, so future losses can be larger.
 
@@ -21,7 +21,7 @@ The regime score ports the MIT-licensed [crypto-regime-analyzer](https://github.
 
 The forecast screen shows Kraken's 4H candlesticks and 24H/72H paper forecasts. The chart refreshes every minute while open. Tap a closed candle to inspect OHLC, or tap **Refresh chart** for a new quote. The latest displayed price comes from Kraken's unfinished candle, while forecasts use complete synchronized asset and BTC candles. The app displays stale prices with timestamps and suppresses forecasts if current data is missing.
 
-Pick a Kraken taker-fee scenario to see modeled net long and short returns. The native and web forecast math use the same frozen model. Hold remains the dashboard action. The Android widget opens this native screen from its chart and opens widget settings from its gear.
+Pick a Kraken taker-fee scenario to see modeled net long and short returns. The native and web forecast math use the same frozen model. The Android widget opens its coin in the Coins tab, and opens widget settings from its gear.
 
 The Android app needs only INTERNET permission. It does not connect to wallets or place orders.
 

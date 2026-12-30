@@ -7,6 +7,7 @@ import java.util.*;
 /** Screens a broad coin list down to established, Kraken-listed coins and ranks those already rising. */
 final class Movers {
     static final double MIN_CAP = 50_000_000, MIN_VOLUME = 1_000_000, MIN_KRAKEN_VOLUME = 100_000;
+    static final double BIG_JUMP = 20;
     private static final double MIN_CHANGE = 1, PRICE_GAP = .05;
 
     static final class Coin {
@@ -55,7 +56,7 @@ final class Movers {
     static List<String> risks(Coin c) {
         List<String> out = new ArrayList<>();
         // Measured by the research engine's single hold-out run, July 2024 to November 2026.
-        if (c.change >= 20) out.add("Up 20% or more in a day. In our test of past jumps this size, the coin rose over the next 24 hours 39% of the time, against 46% for all coins tested. The middle result was a 3.5% loss");
+        if (c.change >= BIG_JUMP) out.add("Up 20% or more in a day. In our test of past jumps this size, the coin rose over the next 24 hours 39% of the time, against 46% for all coins tested. The middle result was a 3.5% loss");
         if (c.volume > c.cap) out.add("Traded more than its whole market value today, which can signal hype");
         if (c.cap < 250_000_000) out.add("Smaller coin: market value under $250 million");
         return out;
