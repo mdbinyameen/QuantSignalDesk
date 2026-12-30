@@ -1,6 +1,6 @@
 # Quant Signal Desk privacy policy
 
-Effective 29 December 2026. This policy covers the Quant Signal Desk Android app.
+Effective 30 December 2026. This policy covers the Quant Signal Desk Android app.
 
 ## What the app collects
 
@@ -14,9 +14,10 @@ The coin quantities and cash you enter, your settings and recently downloaded ma
 
 - **Kraken** (api.kraken.com and futures.kraken.com) supplies public market data over HTTPS. Like any website, Kraken can see your IP address and which market data was requested. Your holdings are never sent. See the [Kraken privacy notice](https://www.kraken.com/legal/privacy).
 - **CoinGecko** (api.coingecko.com) supplies public market data over HTTPS when you use the Movers tab. It can see your IP address and that the list was requested. Your holdings are never sent. See the [CoinGecko privacy policy](https://www.coingecko.com/en/privacy).
+- **Coinbase, Binance, OKX, Bybit, Bitfinex, KuCoin, Gate, Bitstamp and Deribit** supply public order books and options data over HTTPS when you use the Liquidity view. Each can see your IP address and which coin was requested. Your holdings and order size are never sent. Their own privacy policies apply.
 - **GitHub** hosts this policy, which opens in your browser when you tap the privacy policy button. It also hosts the daily research file (mdbinyameen.github.io) that the app downloads when you open the Lag risk view. GitHub can see your IP address. Your holdings are never sent.
 
-Quant Signal Desk is not affiliated with Kraken, CoinGecko or GitHub.
+Quant Signal Desk is not affiliated with Kraken, CoinGecko, GitHub or any other company named here.
 
 ## Contact
 
