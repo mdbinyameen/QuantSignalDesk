@@ -6,4 +6,6 @@ Cross-sectional crypto study and the daily lag-risk call. Results and limits are
 
 **Study.** With Python 3.12 and `requirements.txt` installed, run in order: `download.py`, `regimes.py` (needs JDK 17), `engine.py research`, `design.py`, `engine.py holdout`, `delay.py`. The download holds 46,625 files and takes about 11 minutes. The hold-out period has been used, so new rules need data after November 2026.
 
-**Checks.** `python test_daily.py` runs all of them.
+**Second engine.** `flows.py` downloads open interest, positioning and order-book depth into `catalog/flows` (47 months took about 30 minutes). `model.py` then runs the comparison planned in `PLAN_V2.md`, `live_variant.py` checks a version that can run daily, and `trend.py` tests the rule in `PLAN_TREND.md`.
+
+**Checks.** `python test_daily.py` and `python test_model.py`.

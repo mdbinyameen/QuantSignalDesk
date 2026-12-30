@@ -30,9 +30,16 @@ public final class PlanTest {
         double after = 0, sum = 0;
         for (Plan.Coin c : p.held) { after += (c.value - c.reduce) * c.fall; sum += c.reduce; }
         check(p.held.get(0).fall > .5 && near(after, 1000) && near(sum, p.reduce) && p.ideas.isEmpty(), "reduced to the limit");
-        check(p.held.get(0).name.equals("DOWN") && p.held.get(0).warnings.size() >= 2 && near(p.held.get(0).reduce, p.reduce), "falling coin cut first");
+        check(p.held.get(0).name.equals("DOWN") && p.held.get(0).warnings.size() >= 2 && near(p.held.get(0).reduce / 7000, p.held.get(1).reduce / 1000), "every coin cut by the same percentage");
         p = Plan.make(names, new double[]{3000, 1000, 0}, 0, 25, assets, none, series);
         check(near(p.held.get(0).reduce / 3000, p.held.get(1).reduce / 1000) && p.reduce > 0, "same percentage, whatever the size");
+
+        // A coin without a year of prices still counts, at the severe crash case.
+        Research.Asset[] young = {assets[0], assets[1], null};
+        p = Plan.make(names, new double[]{0, 0, 1000}, 0, 20, young, none, series);
+        check(near(p.atRisk, 800) && near(p.reduce, 750) && p.held.get(0).warnings.get(0).startsWith("Less than a year"), "short history is counted");
+        p = Plan.make(names, new double[]{1000, 0, 1000}, 0, 100, young, none, series);
+        check(near(p.atRisk, 1300) && p.reduce == 0, "measured and unmeasured coins together");
 
         // Cash only: planned fall 50%, limit 10% of $10,000, so at most $2,000 goes in.
         p = Plan.make(names, new double[3], 10000, 10, assets, none, series);
