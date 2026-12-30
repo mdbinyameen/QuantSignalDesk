@@ -113,3 +113,18 @@ The plan was written first: `PLAN_V5.md`. Two models tried to predict whether ea
 | LightGBM | 7 days | 54.2% | 58.1% | -1.7 | -0.09% |
 
 A t above 2.5 was needed. On BTC, ETH, SOL, TAO, HYPE and PUMP the one-day models were right 51% of the time. The shuffled control showed no skill.
+
+### Again, with more data and techniques
+
+`PLAN_V6.md` added options-implied volatility, futures premium, spot-market buying, on-chain activity, crowd mood, stocks, the dollar and bond yields, for 20 large coins. Five techniques were tested: logistic regression, LightGBM, extra trees, a neural network and their average. None passed. Right calls ranged from 49.5% to 51.7% over 1 day and from 49.0% to 52.7% over 7 days, against 50.5% and 52.9% for always saying "fall". The most confident tenth of calls was right 50% to 58% of the time.
+
+## A 90% price range
+
+How far prices move is easier to predict than which way. The rule combines the last day's, week's and month's high-low ranges, and was tested walk-forward on the same 20 coins from 2024 to November 2026. It counts the highest and lowest price during the hold, not only the close.
+
+| Hold | Stayed inside | By year | BTC, ETH, SOL, TAO, HYPE, PUMP | Average size, each side |
+|---|---|---|---|---|
+| 1 day | 90.7% | 89.9% to 91.3% | 89.5% to 92.5% | 9.9% |
+| 7 days | 91.5% | 90.6% to 93.0% | 90.3% to 93.9% | 32.0% |
+
+It met the pass mark set beforehand and had the narrowest range of the three methods. Misses come in clusters, because coins fall together. The test used Binance futures prices, while the app uses Kraken prices and shows each coin's own hit rate there.

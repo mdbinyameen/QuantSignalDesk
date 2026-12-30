@@ -595,6 +595,7 @@ public final class DeskActivity extends DeskScreen {
         chartCard.addView(chart, new LinearLayout.LayoutParams(-1, dp(208)));
         chartCard.addView(ohlc);
         if (market != null) chart.update(market.bars);
+        if (market != null) renderRange(market);
         renderDeepDive(a);
         if (market != null) renderPatterns(market);
         if (market != null) renderLeverage(card(content), market);
@@ -729,6 +730,27 @@ public final class DeskActivity extends DeskScreen {
         row(card, "Value area\n70% of trading happened here", Movers.price(area[1]) + " – " + Movers.price(area[2]), SignalWidget.INK);
         text(card, "We tested 40 classic patterns on crypto from 2020 to November 2026. Two worked as textbooks say, five did the opposite and the rest showed no clear effect. "
             + "Red marks patterns after which coins tended to lag. Volume profile levels are a description, not a signal.", 13, SignalWidget.TEXT, false);
+    }
+
+    private void renderRange(Market.Snapshot market) {
+        List<SignalMath.Bar> bars = market.bars;
+        LinearLayout card = card(content);
+        text(card, "90% price range", 18, SignalWidget.INK, true);
+        int n = bars.size();
+        if (n < 60 || !Research.contiguous(bars) || Double.isNaN(PriceRange.move(bars, n, 1))) {
+            text(card, "Needs 60 gap-free daily candles.", 15, SignalWidget.TEXT, false);
+            return;
+        }
+        SignalMath.Bar last = bars.get(n - 1);
+        for (int hold : new int[]{1, 7}) {
+            double move = PriceRange.move(bars, n, hold);
+            double[] past = PriceRange.check(bars, hold);
+            String end = UTC.format(Instant.ofEpochSecond(last.time + (hold + 1) * Research.DAY));
+            row(card, (hold == 1 ? "1 day" : "7 days") + ", until " + end + String.format(Locale.US, "\nHeld on %.0f%% of this coin's last %.0f days", 100 * past[0], past[1]),
+                Market.price(last.close * Math.exp(-move)) + " – " + Market.price(last.close * Math.exp(move)), SignalWidget.INK);
+        }
+        text(card, "Measured from the last daily close, " + Market.price(last.close) + ". In testing on 20 large coins from 2024 to November 2026, price stayed inside about 91% of the time. "
+            + "About one time in ten it does not, and the move can then be much larger. This is not a direction signal.", 13, SignalWidget.TEXT, false);
     }
 
     private void renderLeverage(LinearLayout card, Market.Snapshot market) {
