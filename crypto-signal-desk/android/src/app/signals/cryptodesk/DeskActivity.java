@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -450,13 +451,13 @@ public final class DeskActivity extends DeskScreen {
     private void analyze() {
         if (isDestroyed()) return;
         List<List<SignalMath.Bar>> series = series();
-        double[] funding = new double[N];
+        double[] funding = new double[Market.CORE];
         for (int i = 0; i < N; i++) {
             assets[i] = Research.asset(series.get(i), series.get(0));
-            funding[i] = perps == null || perps[i] == null ? Double.NaN : perps[i].hourlyFunding;
+            if (i < Market.CORE) funding[i] = perps == null || perps[i] == null ? Double.NaN : perps[i].hourlyFunding;
         }
         // Without funding the other weights shift, so a score shown before it arrives would jump.
-        regime = loading && perps == null ? null : Research.regime(series, funding);
+        regime = loading && perps == null ? null : Research.regime(series.subList(0, Market.CORE), funding);
         update();
     }
 
@@ -770,18 +771,20 @@ public final class DeskActivity extends DeskScreen {
     private void renderRisk() {
         results.removeAllViews();
         renderStatus(results);
-        double[] values = new double[N];
+        double[] values = new double[N], measured = new double[N];
+        List<String> brief = new ArrayList<>();
         double cash = held("USD");
         boolean any = false;
         for (int i = 0; i < N; i++) {
             double quantity = held(Market.COINS[i]);
             if (quantity <= 0) continue;
             any = true;
-            if (markets[i] == null || assets[i] == null) {
+            if (markets[i] == null || i == 0 && assets[i] == null) {
                 text(results, (loading ? "Loading " : "Risk not calculated. Missing history for ") + Market.COINS[i] + ".", 15, SignalWidget.AMBER, false);
                 return;
             }
             values[i] = quantity * markets[i].price;
+            if (assets[i] == null) brief.add(Market.COINS[i]); else measured[i] = values[i];
         }
         if (!any && cash <= 0) {
             text(results, "Add coins or cash to get a plan.", 15, SignalWidget.TEXT, false);
@@ -789,7 +792,9 @@ public final class DeskActivity extends DeskScreen {
         }
         renderPlan(values, cash);
         if (!any) return;
-        Research.Portfolio p = Research.portfolio(values, cash, series());
+        if (!brief.isEmpty()) text(results, String.join(", ", brief) + " cannot be measured without a full year of current prices. The plan above includes " + (brief.size() == 1 ? "it" : "them") + ". The figures below leave " + (brief.size() == 1 ? "it" : "them") + " out.", 14, SignalWidget.AMBER, false);
+        if (Arrays.stream(measured).sum() <= 0) return;
+        Research.Portfolio p = Research.portfolio(measured, cash, series());
         if (p == null) {
             text(results, "Risk not calculated. Current BTC history is required.", 15, SignalWidget.AMBER, false);
             return;
@@ -807,14 +812,14 @@ public final class DeskActivity extends DeskScreen {
         LinearLayout stress = card(results);
         text(stress, "Stress tests", 18, SignalWidget.INK, true);
         row(stress, "BTC falls 20%, others follow beta", signedDollars(-.2 * p.beta * p.total), SignalWidget.RED);
-        row(stress, "Every coin falls 30%", signedDollars(-.3 * (p.total - cash)), SignalWidget.RED);
+        row(stress, "Every coin here falls 30%", signedDollars(-.3 * (p.total - cash)), SignalWidget.RED);
         row(stress, "Worst day of the last year", signedDollars(p.worstDay / 100 * p.total), SignalWidget.RED);
         row(stress, "Worst drawdown of the last year", loss(p, p.maxDrawdown), SignalWidget.RED);
 
         LinearLayout mix = card(results);
         text(mix, "Where the risk comes from", 18, SignalWidget.INK, true);
-        for (int i = 0; i < N; i++) if (values[i] > 0)
-            row(mix, Market.COINS[i] + "\n" + dollars(values[i]) + " · weight " + percent(100 * p.weight[i])
+        for (int i = 0; i < N; i++) if (measured[i] > 0)
+            row(mix, Market.COINS[i] + "\n" + dollars(measured[i]) + " · weight " + percent(100 * p.weight[i])
                 + "\nEqual-volatility weight " + percent(100 * p.inverseVol[i]), percent(100 * p.riskShare[i]) + " of risk", SignalWidget.INK);
         if (cash > 0) row(mix, "Cash", percent(100 * cash / p.total) + " weight", SignalWidget.INK);
         text(mix, "Equal-volatility weights are a reference for comparison, not advice to rebalance.", 13, SignalWidget.TEXT, false);
@@ -838,7 +843,7 @@ public final class DeskActivity extends DeskScreen {
         row(plan, "Your loss limit\n" + percent(Math.min(limit, 100)) + " of " + dollars(p.total), dollars(p.limit), SignalWidget.INK);
         if (!p.held.isEmpty()) row(plan, "Loss in a crash", dollars(p.atRisk), p.reduce > 0 ? SignalWidget.RED : SignalWidget.INK);
         if (p.reduce > 0) row(plan, "Coins to move to cash to fit your limit", dollars(p.reduce), SignalWidget.RED);
-        text(plan, "The crash case assumes every coin falls together by 50%, or by its own worst fall of the last year if larger. Real falls can be worse: BTC fell 77% between 2021 and 2022.", 13, SignalWidget.TEXT, false);
+        text(plan, "The crash case assumes every coin falls together by 50%, or by its own worst fall of the last year if larger, and by 80% if it has less than a year of prices. Real falls can be worse: BTC fell 77% between 2021 and 2022.", 13, SignalWidget.TEXT, false);
 
         if (!p.held.isEmpty()) {
             LinearLayout check = card(results);
@@ -848,7 +853,7 @@ public final class DeskActivity extends DeskScreen {
                     c.reduce >= 1 ? SignalWidget.RED : c.warnings.isEmpty() ? SignalWidget.GREEN : SignalWidget.AMBER);
                 if (!c.warnings.isEmpty()) text(check, "• " + String.join("\n• ", c.warnings), 14, SignalWidget.TEXT, false);
             }
-            text(check, "Reductions start with falling coins, cut each by the same percentage, and stop at your limit. Selling can have fees and tax.", 13, SignalWidget.TEXT, false);
+            text(check, "To fit your limit, every coin is cut by the same percentage. You can cut coins with warnings more and others less. Selling can have fees and tax.", 13, SignalWidget.TEXT, false);
         }
 
         LinearLayout fresh = card(results);

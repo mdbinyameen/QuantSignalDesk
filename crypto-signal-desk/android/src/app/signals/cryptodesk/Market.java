@@ -10,8 +10,10 @@ import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
 
 final class Market {
- static final String[] COINS={"BTC","ETH","SOL","XRP","ADA","LINK","DOGE","AVAX"};
- static final String[] PAIRS={"XBTUSD","ETHUSD","SOLUSD","XRPUSD","ADAUSD","LINKUSD","DOGEUSD","AVAXUSD"};
+ static final String[] COINS={"BTC","ETH","SOL","XRP","ADA","LINK","DOGE","AVAX","TAO","HYPE","PUMP"};
+ static final String[] PAIRS={"XBTUSD","ETHUSD","SOLUSD","XRPUSD","ADAUSD","LINKUSD","DOGEUSD","AVAXUSD","TAOUSD","HYPEUSD","PUMPUSD"};
+ /** The market score was designed on the first eight coins, so later additions do not enter it. */
+ static final int CORE=8;
  static final int[] FRAMES={15,60,240,1440};
  static final String[] LABELS={"15M","1H","4H","1D"};
  static SharedPreferences prefs(Context c){return c.getSharedPreferences("crypto_desk",Context.MODE_PRIVATE);}
