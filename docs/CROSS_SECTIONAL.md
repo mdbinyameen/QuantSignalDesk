@@ -41,6 +41,38 @@ A separate in-sample search over 80 portfolio designs found a best Sharpe ratio 
 
 The delayed version was checked on the already-used hold-out period, so it is a robustness check, not a fresh confirmation. The published probabilities were set on data before July 2024 with the same delay. The live scorecard is the independent test: it starts empty and is never backfilled.
 
+## Second engine: machine learning and richer data
+
+The plan was written before any result was seen: `crypto-signal-desk/research/PLAN_V2.md`. It covers 143,000 coin-days from January 2023 through November 2026, with the same 16-hour delay as the live call. LightGBM is retrained each quarter on days whose outcome was already known and tested on the next quarter. One fixed setting was used, with no tuning.
+
+| Model, tested January 2024 to November 2026 | Rank IC | t | Lowest fifth lagged | Long-short per day after costs |
+|---|---:|---:|---:|---:|
+| V1, frozen weights | +0.045 | 8.9 | 54.2% | -0.51% |
+| M1, LightGBM on prices, volume, funding and size | +0.099 | 20.0 | 56.6% | -0.17% |
+| M2, plus open interest and trader positioning | +0.100 | 20.1 | 56.5% | -0.13% |
+| M3, plus order-book depth | +0.101 | 20.2 | 56.4% | -0.17% |
+
+- **The better model passed its rule.** It beat V1 with a paired t of 10.0 and was ahead in every test year.
+- **The gain came from the model, not the new data.** Positioning (t 0.5) and order-book depth (t 1.2) added nothing that can be told apart from luck. Depth was read from about the first hour of each day, so faster uses remain untested.
+- **It still does not make money.** Every long-short result is negative after costs.
+- **Control:** the same model trained on shuffled outcomes scored an IC of -0.009.
+- **Live version:** Binance publishes funding monthly, so a daily model must leave it out. M2 without funding scored +0.099, which is level with M1. This was checked after the main test.
+
+July 2024 through November 2026 had already been used to test V1, so this is a comparison and not final proof. That needs days from December 2026 onward. The second engine is not used by the app yet.
+
+## Trend rule
+
+`trend.py` tests a published long-or-cash rule with fixed settings (`PLAN_TREND.md`). From May 2025 through November 2026, at 0.43% per trade:
+
+| | Yearly return | Sharpe | Worst fall |
+|---|---:|---:|---:|
+| Hold BTC | -25.0% | -0.50 | 53.0% |
+| BTC trend rule | -9.4% | -0.90 | 20.8% |
+| Hold the 20 most-traded coins | -56.0% | -0.63 | 85.3% |
+| Trend rule on those 20 | -3.4% | -0.60 | 9.3% |
+
+Falls were smaller mainly because the rule held little. Holding the same coins at the rule's average size lost 4.8% and 3.7% a year. The BTC version failed its pre-written test. The 20-coin version passed narrowly, but it still lost money.
+
 ## Limits
 
 Binance perpetual prices stand in for Kraken spot. Cases on the same day are related, so 1,580 cases carry less information than 1,580 independent ones. The hold-out is now used, so any new rule needs later data to confirm it. No signal from this study is used to recommend a trade.
