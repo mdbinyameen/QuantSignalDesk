@@ -58,7 +58,17 @@ The plan was written before any result was seen: `crypto-signal-desk/research/PL
 - **Control:** the same model trained on shuffled outcomes scored an IC of -0.009.
 - **Live version:** Binance publishes funding monthly, so a daily model must leave it out. M2 without funding scored +0.099, which is level with M1. This was checked after the main test.
 
-July 2024 through November 2026 had already been used to test V1, so this is a comparison and not final proof. That needs days from December 2026 onward. The second engine is not used by the app yet.
+July 2024 through November 2026 had already been used to test V1, so this is a comparison and not final proof. That needs days from December 2026 onward.
+
+### Daily call from the second engine
+
+`daily2.py` runs beside the first engine, from the same candles plus the day's positioning. It uses M2 without funding, trained once on outcomes through November 2026 (`fit.py`, `engine2.txt`). In walk-forward testing its lowest fifth lagged 56.3% of the time over 1,064 days. Published chances come from 2024 and 2025 and held up in 2026: 56.0% against 56.6% for the lowest fifth, 44.0% against 41.8% for the highest.
+
+Each reason in the app shows the coin's value, where it stands among coins and how often coins at that level lagged from January 2024 to November 2026 (`tenths.py`). These rates describe one input at a time and come from the same period used to choose the model. Both engines keep separate live scorecards, and the app compares them on the same days.
+
+### Technical indicators
+
+The plan was written first: `PLAN_V3.md`. Sixteen indicators, including RSI, MACD, ADX, Bollinger position, ATR, moving-average distance, beta and illiquidity, raised the rank IC from 0.098 to 0.100. The gain is not distinguishable from luck (t 1.0, 2.4 needed), so they were left out.
 
 ## Trend rule
 

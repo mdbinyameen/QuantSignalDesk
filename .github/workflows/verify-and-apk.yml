@@ -45,6 +45,8 @@ jobs:
       # Importing test_engine in test_daily runs both sets of checks.
       - run: python -W ignore test_daily.py
       - run: python -W ignore test_model.py
+      - run: python -W ignore test_daily2.py
+      - run: python -W ignore test_technical.py
 
   android:
     runs-on: ubuntu-latest

@@ -43,6 +43,9 @@ public final class DeskActivity extends DeskScreen {
     private int booksCoin = -1, size = 1;
     private boolean booksLoading, showBooks, showFutures;
     private LagRisk lagRisk;
+    private DeepDive[] dives;
+    private long divesAt;
+    private boolean divesLoading;
     private long lagAt;
     private boolean lagLoading, lagFailed, showLag;
     private int lagCoin;
@@ -85,7 +88,8 @@ public final class DeskActivity extends DeskScreen {
         refresh(false);
         loadFourHour(false);
         if (tab == MOVERS) loadTab();
-        if (tab == PORTFOLIO) loadLagRisk(false);
+        if (tab == PORTFOLIO || tab == RESEARCH) loadLagRisk(false);
+        if (tab == RESEARCH) loadDives();
         if (tab == RESEARCH && showBooks) loadBooks(false);
     }
 
@@ -113,7 +117,8 @@ public final class DeskActivity extends DeskScreen {
         scroll.scrollTo(0, 0);
         render();
         if (tab == MOVERS) loadTab();
-        if (tab == PORTFOLIO) loadLagRisk(false);
+        if (tab == PORTFOLIO || tab == RESEARCH) loadLagRisk(false);
+        if (tab == RESEARCH) loadDives();
         if (tab == RESEARCH && showBooks) loadBooks(false);
     }
 
@@ -353,9 +358,18 @@ public final class DeskActivity extends DeskScreen {
                 }
                 lagLoading = false;
                 lagFailed = result == null;
-                if (tab == PORTFOLIO || tab == MOVERS && showLag) update();
+                if (tab == PORTFOLIO || tab == RESEARCH || tab == MOVERS && showLag) update();
             });
         });
+    }
+
+    private void reasoning(LinearLayout root, LagRisk r, LagRisk.Coin c) {
+        text(root, LagRisk.verdict(c), 27, c.fifth == 1 ? SignalWidget.RED : c.fifth == 5 ? SignalWidget.GREEN : SignalWidget.AMBER, true);
+        row(root, "Expected place, 0 worst to 100 best", String.format(Locale.US, "%.0f", r.place(c)), SignalWidget.INK);
+        row(root, "Chance of doing worse than the middle coin", percent(100 * c.lag), SignalWidget.INK);
+        bullets(root, "Reasons it may do worse", c.down, SignalWidget.RED);
+        bullets(root, "Reasons it may do better", c.up, SignalWidget.GREEN);
+        text(root, "50% would be a coin flip, so this is a small tilt, not a promise. The engine does not see news, hacks or token unlocks.", 13, SignalWidget.TEXT, false);
     }
 
     private void renderLagRisk() {
@@ -379,23 +393,21 @@ public final class DeskActivity extends DeskScreen {
             LagRisk.Coin c = r.coins.get(lagCoin);
             LinearLayout report = card(content);
             text(report, c.symbol + " report", 18, SignalWidget.INK, true);
-            text(report, c.fifth == 1 ? "More likely to lag" : "No clear edge", 27, c.fifth == 1 ? SignalWidget.RED : SignalWidget.AMBER, true);
-            row(report, "Chance of lagging the middle coin", percent(100 * c.lag), SignalWidget.INK);
-            text(report, c.fifth == 1 ? "50% would be a coin flip, so this is a small tilt." : "Only the lowest-scoring fifth gets a warning. The other groups were too close to 50% in testing.", 13, SignalWidget.TEXT, false);
-            bullets(report, "Points to lagging", r.evidence(c, true), SignalWidget.RED);
-            bullets(report, "Points the other way", r.evidence(c, false), SignalWidget.GREEN);
+            reasoning(report, r, c);
             LinearLayout math = card(content);
             text(math, "The math", 18, SignalWidget.INK, true);
-            text(math, "Weight × rank. Ranks run from −0.5 (lowest coin) to +0.5 (highest).", 13, SignalWidget.TEXT, false);
-            for (int i = 0; i < LagRisk.KEYS.length; i++) row(math, r.math(c, i), String.format(Locale.US, "%+.3f", r.part(c, i)), SignalWidget.INK);
-            row(math, "Score", String.format(Locale.US, "%+.3f", r.sum(c)), SignalWidget.INK);
-            row(math, "Place, lowest score first", (lagCoin + 1) + " of " + names.length, SignalWidget.INK);
+            text(math, "Expected place = 50 + each input's share. 0 is the worst coin and 100 the best. A machine-learning model sets the shares.", 13, SignalWidget.TEXT, false);
+            row(math, "Middle coin", "50.00", SignalWidget.INK);
+            row(math, "Model constant", String.format(Locale.US, "%+.2f", r.base), SignalWidget.INK);
+            for (int i : r.order(c)) row(math, r.labels.get(i), String.format(Locale.US, "%+.2f", c.part[i]), c.part[i] < 0 ? SignalWidget.RED : SignalWidget.GREEN);
+            row(math, "Expected place", String.format(Locale.US, "%.2f", r.place(c)), SignalWidget.INK);
         }
         if (r != null) {
             LinearLayout record = card(content);
             text(record, "Track record", 18, SignalWidget.INK, true);
-            row(record, "Past test: flagged coins that lagged\n" + r.testedDays + " days, July 2024 to November 2026", percent(r.testedLagged), SignalWidget.INK);
+            row(record, "Past test: flagged coins that lagged\n" + r.testedDays + " days, January 2024 to November 2026", percent(r.testedLagged), SignalWidget.INK);
             row(record, "Live: flagged coins that lagged\n" + r.liveDays + (r.liveDays == 1 ? " day marked" : " days marked"), percent(r.liveLagged), SignalWidget.INK);
+            if (r.liveDays > 0) row(record, "Live: the older engine on the same days", percent(r.firstLagged), SignalWidget.INK);
             if (r.liveDays > 0) row(record, "Live forecast error (Brier)\nAlways saying 50% scores 0.2500", String.format(Locale.US, "%.4f", r.brier), SignalWidget.INK);
             if (Double.isFinite(r.liveT)) row(record, "Live t-statistic\nAbove 2 is unlikely to be luck", number(r.liveT), SignalWidget.INK);
             text(record, "Every call is saved before its 24 hours begin and marked afterwards, wrong calls included. About two months of live days are needed before this record means much. "
@@ -581,6 +593,7 @@ public final class DeskActivity extends DeskScreen {
         chartCard.addView(chart, new LinearLayout.LayoutParams(-1, dp(208)));
         chartCard.addView(ohlc);
         if (market != null) chart.update(market.bars);
+        renderDeepDive(a);
         if (a == null) {
             text(content, loading ? "Loading one year of history…" : market == null ? "Not loaded." : "Analysis needs one year of gap-free daily candles for this coin and BTC.", 15, SignalWidget.TEXT, false);
             return;
@@ -657,6 +670,58 @@ public final class DeskActivity extends DeskScreen {
             row(size, "Largest position for 1% loss at stop", dollars(Research.positionSize(equity, RISK_PCT, stop)), SignalWidget.INK);
             text(size, "Excludes fees and gaps through the stop. No leverage.", 13, SignalWidget.TEXT, false);
         }
+    }
+
+    /** Puts tested evidence first and marks the rest as untested, so a long list cannot pass for proof. */
+    private void renderDeepDive(Research.Asset a) {
+        LinearLayout card = card(content);
+        text(card, "Deep dive", 18, SignalWidget.INK, true);
+        LagRisk.Coin c = lagRisk == null || !lagRisk.current(System.currentTimeMillis()) ? null : lagRisk.find(Market.COINS[coin]);
+        boolean falling = a != null && (a.close < a.sma200 || a.r90 < 0);
+        text(card, c != null && c.fifth == 1 ? "Weak today" : a == null ? "Trend unknown" : falling ? "Wait: the trend is down" : "Passes the new-money checks", 23,
+            c != null && c.fifth == 1 ? SignalWidget.RED : a == null || falling ? SignalWidget.AMBER : SignalWidget.GREEN, true);
+        text(card, a == null ? "It has less than a year of current daily prices, so its long trend and yearly risk cannot be measured." : (falling ? "It is " + (a.close < a.sma200 ? percent(100 * (1 - a.close / a.sma200)) + " below its 200-day average" : "above its 200-day average") + " and moved " + signed(a.r90) + " in 90 days. "
+            : "It is above its 200-day average and up " + percent(a.r90) + " in 90 days. ") + "In our tests this rule reduced losses but did not make a profit.", 15, SignalWidget.TEXT, false);
+        text(card, "Next 24 hours, tested evidence", 15, SignalWidget.INK, true);
+        if (c == null) text(card, lagLoading ? "Loading today's call…" : "No current call for " + Market.COINS[coin] + ". Calls normally appear between 11:30 and 16:00 UTC and cover about 100 of the most-traded coins.", 15, SignalWidget.TEXT, false);
+        else reasoning(card, lagRisk, c);
+        text(card, "Coin facts, not tested as predictors", 15, SignalWidget.INK, true);
+        DeepDive d = dives == null ? null : dives[coin];
+        if (d == null) text(card, divesLoading ? "Loading…" : "Unavailable.", 15, SignalWidget.TEXT, false);
+        else {
+            row(card, "Market value", dollars(d.cap), SignalWidget.INK);
+            row(card, "Share of supply in circulation", percent(d.floating()), SignalWidget.INK);
+            row(card, "Traded per day, share of market value", percent(d.turnover()), SignalWidget.INK);
+            row(card, "Below its record high", percent(-d.fromPeak), SignalWidget.INK);
+            row(card, "MVRV\nPrice against holders' average cost", number(d.mvrv), SignalWidget.INK);
+            bullets(card, "Concerns", d.risks(), SignalWidget.RED);
+            bullets(card, "Strengths", d.supports(), SignalWidget.GREEN);
+        }
+        text(card, "Supply and volume from CoinGecko. MVRV from Coin Metrics community data, for BTC, ETH, XRP, ADA, LINK and DOGE only.", 13, SignalWidget.TEXT, false);
+    }
+
+    private void loadDives() {
+        long now = System.currentTimeMillis();
+        if (divesLoading || dives != null && now - divesAt < 6 * REFRESH_MS && now >= divesAt) return;
+        divesLoading = true;
+        io.execute(() -> {
+            DeepDive[] latest = null;
+            try {
+                latest = Market.deepDives();
+            } catch (Exception e) {
+                // The card says the facts are unavailable.
+            }
+            DeepDive[] result = latest;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                divesLoading = false;
+                if (result != null) {
+                    dives = result;
+                    divesAt = System.currentTimeMillis();
+                }
+                if (tab == RESEARCH) render();
+            });
+        });
     }
 
     private void renderTechnical(Market.Snapshot market) {

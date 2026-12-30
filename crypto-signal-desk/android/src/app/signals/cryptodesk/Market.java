@@ -74,25 +74,51 @@ final class Market {
   return out;
  }
  static LagRisk lagRisk(Context c) throws IOException,JSONException{
-  String raw=get("https://mdbinyameen.github.io/QuantSignalDesk/data/research.json");LagRisk r=parseLagRisk(raw);
-  prefs(c).edit().putString("lag_risk",raw).apply();return r;
+  String raw=get("https://mdbinyameen.github.io/QuantSignalDesk/data/engine2.json");LagRisk r=parseLagRisk(raw);
+  prefs(c).edit().putString("engine2",raw).remove("lag_risk").apply();return r;
  }
- static LagRisk savedLagRisk(Context c){try{return parseLagRisk(prefs(c).getString("lag_risk",""));}catch(JSONException e){return null;}}
+ static LagRisk savedLagRisk(Context c){try{return parseLagRisk(prefs(c).getString("engine2",""));}catch(JSONException e){return null;}}
  private static LagRisk parseLagRisk(String raw) throws JSONException{
-  JSONObject j=new JSONObject(raw),weights=j.getJSONObject("weights"),tested=j.getJSONObject("tested"),live=j.getJSONObject("scorecard");LagRisk r=new LagRisk();
+  JSONObject j=new JSONObject(raw),tested=j.getJSONObject("tested"),live=j.getJSONObject("scorecard");LagRisk r=new LagRisk();
   try{r.from=LagRisk.time(j.getString("from"));r.to=LagRisk.time(j.getString("to"));}catch(java.time.format.DateTimeParseException e){throw new JSONException("Invalid time");}
-  for(int k=0;k<LagRisk.KEYS.length;k++)r.weights[k]=weights.getDouble(LagRisk.KEYS[k]);
+  r.base=j.getDouble("base");strings(j.getJSONArray("labels"),r.labels);
   r.testedDays=tested.getInt("days");r.testedLagged=tested.getDouble("flagged_lagged_pct");r.testedT=tested.getDouble("t");
   r.liveDays=live.getInt("days");r.liveLagged=live.optDouble("flagged_lagged_pct");r.liveT=live.optDouble("t");r.brier=live.optDouble("brier");
+  r.firstLagged=j.getJSONObject("first_engine").optDouble("flagged_lagged_pct");
   JSONArray rows=j.getJSONArray("coins");
   for(int i=0;i<rows.length();i++){
-   JSONObject x=rows.getJSONObject(i),z=x.getJSONObject("z"),values=x.getJSONObject("raw");LagRisk.Coin coin=new LagRisk.Coin();
-   coin.symbol=x.getString("symbol");coin.fifth=x.getInt("fifth");coin.lag=x.getDouble("lag");coin.price=x.getDouble("price");
-   for(int k=0;k<LagRisk.KEYS.length;k++){coin.z[k]=z.getDouble(LagRisk.KEYS[k]);coin.raw[k]=values.getDouble(LagRisk.KEYS[k]);}
+   JSONObject x=rows.getJSONObject(i);JSONArray part=x.getJSONArray("part");LagRisk.Coin coin=new LagRisk.Coin();
+   if(part.length()!=r.labels.size())throw new JSONException("Incomplete call");
+   coin.symbol=x.getString("symbol");coin.fifth=x.getInt("fifth");coin.lag=x.getDouble("lag");coin.part=new double[part.length()];
+   for(int k=0;k<coin.part.length;k++)coin.part[k]=part.getDouble(k);
+   strings(x.getJSONArray("down"),coin.down);strings(x.getJSONArray("up"),coin.up);
    r.coins.add(coin);
   }
   if(r.coins.isEmpty())throw new JSONException("No coins returned");
   return r;
+ }
+ private static void strings(JSONArray from,List<String> to) throws JSONException{for(int i=0;i<from.length();i++)to.add(from.getString(i));}
+ private static final String[] GECKO={"bitcoin","ethereum","solana","ripple","cardano","chainlink","dogecoin","avalanche-2","bittensor","hyperliquid","pump-fun"};
+ /** One entry per coin, null where CoinGecko returns nothing. On-chain value covers only some coins. */
+ static DeepDive[] deepDives() throws IOException,JSONException{
+  JSONArray rows=new JSONArray(get("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids="+String.join(",",GECKO)));
+  DeepDive[] out=new DeepDive[COINS.length];
+  for(int i=0;i<rows.length();i++){
+   JSONObject x=rows.getJSONObject(i);int k=Arrays.asList(GECKO).indexOf(x.getString("id"));if(k<0)continue;
+   DeepDive d=out[k]=new DeepDive();d.cap=x.optDouble("market_cap");d.volume=x.optDouble("total_volume");d.circulating=x.optDouble("circulating_supply");
+   d.limit=x.isNull("max_supply")?x.optDouble("total_supply"):x.optDouble("max_supply");d.fromPeak=x.optDouble("ath_change_percentage");
+  }
+  try{
+   String since=java.time.LocalDate.now(java.time.ZoneOffset.UTC).minusDays(4).toString();
+   JSONArray chain=new JSONObject(get("https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc,eth,xrp,ada,link,doge&metrics=CapMVRVCur&frequency=1d&page_size=100&start_time="+since)).getJSONArray("data");
+   for(int i=0;i<chain.length();i++){
+    JSONObject x=chain.getJSONObject(i);int k=Arrays.asList(COINS).indexOf(x.getString("asset").toUpperCase(Locale.ROOT));
+    if(k>=0&&out[k]!=null&&!x.isNull("CapMVRVCur"))out[k].mvrv=x.getDouble("CapMVRVCur");
+   }
+  }catch(IOException|JSONException e){
+   // The supply facts are still useful. The screen shows on-chain value as unavailable.
+  }
+  return out;
  }
  /** The last scan is saved so that reopening the app does not use up CoinGecko's free request limit. */
  static void saveMovers(Context c,Movers.Ranking r,long time) throws JSONException{

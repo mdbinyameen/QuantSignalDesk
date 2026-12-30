@@ -15,7 +15,7 @@ def fake(n=1500, coins=40, edge=0.0, seed=1):
             ret[t] -= edge * ret[t - 1]
     close = pd.DataFrame(100 * np.exp(ret.cumsum(axis=0)), index, names)
     volume = pd.DataFrame(rng.uniform(5e6, 1e7, (n, coins)), index, names)
-    return {"open": close.shift(1).fillna(100), "close": close, "high": close * 1.001, "quote_volume": volume,
+    return {"open": close.shift(1).fillna(100), "close": close, "high": close * 1.001, "low": close * .999, "quote_volume": volume,
             "taker_quote": volume * rng.uniform(.4, .6, (n, coins)), "funding": pd.DataFrame(1e-4, index[::2], names).reindex(index)}
 
 

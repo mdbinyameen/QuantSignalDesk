@@ -1,27 +1,31 @@
 package app.signals.cryptodesk;
 
+import java.util.*;
+
 public final class LagRiskTest {
     private static void check(boolean ok, String name) { if (!ok) throw new AssertionError(name); }
 
     public static void main(String[] args) {
         LagRisk r = new LagRisk();
-        double[] w = {.1807, -.1739, -.162, -.1614, -.1309, .1308, -.0603};
-        System.arraycopy(w, 0, r.weights, 0, w.length);
+        r.base = .5;
         LagRisk.Coin c = new LagRisk.Coin();
-        double[] z = {-.45, .4, .49, .3, -.2, 0, .1}, raw = {-.02, Math.log(3), Math.log(1.5), Math.log(1.1), Math.log(.9), -Math.log(1.02), .02};
-        System.arraycopy(z, 0, c.z, 0, z.length);
-        System.arraycopy(raw, 0, c.raw, 0, raw.length);
-        double expected = 0;
-        for (int i = 0; i < w.length; i++) expected += w[i] * z[i];
-        check(Math.abs(r.sum(c) - expected) < 1e-12, "sum");
-        check(r.evidence(c, true).size() == 5 && r.evidence(c, false).size() == 1, "sides " + r.evidence(c, true));
-        check(r.evidence(c, true).get(0).equals("Volatility 94% a year, above 95% of coins"), r.evidence(c, true).get(0));
-        check(LagRisk.describe(c, 1).equals("Volume 3.0 times normal, above 90% of coins"), LagRisk.describe(c, 1));
-        check(LagRisk.describe(c, 5).equals("Moved +2.0% in the last 4 hours, above 50% of coins"), LagRisk.describe(c, 5));
-        check(LagRisk.describe(c, 4).equals("30-day return -10.0%, above 30% of coins"), LagRisk.describe(c, 4));
-        check(LagRisk.describe(c, 6).startsWith("Buyers led 52% of trading"), "buyers");
+        c.symbol = "SOL";
+        c.fifth = 1;
+        c.part = new double[]{-1.25, .5, -3};
+        r.coins.add(c);
+        check(Math.abs(r.place(c) - 46.75) < 1e-12, "shares add up to the place");
+        check(Arrays.equals(r.order(c), new Integer[]{2, 0, 1}), "largest influence first");
+        check(r.find("SOL") == c && r.find("X") == null && LagRisk.verdict(c).equals("More likely to lag"), "find and verdict");
         r.to = LagRisk.time("2026-12-30T16:00:00+00:00");
         check(r.current(r.to - 1) && !r.current(r.to), "a finished call is not shown as current");
-        System.out.println("Lag-risk evidence, math and expiry passed.");
+
+        DeepDive d = new DeepDive();        // HYPE on 30 December 2026
+        d.cap = 15.2e9; d.volume = 857e6; d.circulating = 234.9e6; d.limit = 1e9; d.fromPeak = -34;
+        check(d.risks().size() == 1 && d.risks().get(0).contains("Only 23%") && d.risks().get(0).contains("326% more"), "dilution " + d.risks());
+        check(d.supports().size() == 1 && d.supports().get(0).startsWith("5.6%"), "turnover " + d.supports());
+        DeepDive none = new DeepDive();
+        none.cap = none.volume = none.circulating = none.limit = none.fromPeak = Double.NaN;
+        check(none.risks().isEmpty() && none.supports().isEmpty(), "missing figures give no reasons");
+        System.out.println("Engine report and deep-dive reasons passed.");
     }
 }
