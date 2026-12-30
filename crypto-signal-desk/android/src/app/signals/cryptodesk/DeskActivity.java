@@ -12,6 +12,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -83,6 +84,7 @@ public final class DeskActivity extends DeskScreen {
         refresh(false);
         loadFourHour(false);
         if (tab == MOVERS) loadTab();
+        if (tab == PORTFOLIO) loadLagRisk(false);
         if (tab == RESEARCH && showBooks) loadBooks(false);
     }
 
@@ -110,6 +112,7 @@ public final class DeskActivity extends DeskScreen {
         scroll.scrollTo(0, 0);
         render();
         if (tab == MOVERS) loadTab();
+        if (tab == PORTFOLIO) loadLagRisk(false);
         if (tab == RESEARCH && showBooks) loadBooks(false);
     }
 
@@ -332,7 +335,7 @@ public final class DeskActivity extends DeskScreen {
         if (lagLoading || (!force && lagRisk != null && now >= lagAt && now - lagAt < REFRESH_MS)) return;
         lagLoading = true;
         lagFailed = false;
-        render();
+        update();
         io.execute(() -> {
             LagRisk latest = null;
             try {
@@ -349,7 +352,7 @@ public final class DeskActivity extends DeskScreen {
                 }
                 lagLoading = false;
                 lagFailed = result == null;
-                if (tab == MOVERS && showLag) render();
+                if (tab == PORTFOLIO || tab == MOVERS && showLag) update();
             });
         });
     }
@@ -694,11 +697,12 @@ public final class DeskActivity extends DeskScreen {
 
     private void renderPortfolio() {
         text(content, "Portfolio", 29, SignalWidget.INK, true);
-        text(content, "Enter coin quantities and cash. They stay on this device.", 15, SignalWidget.TEXT, false);
+        text(content, "Enter your coins, your cash and the most you could accept losing. They stay on this device.", 15, SignalWidget.TEXT, false);
         LinearLayout inputs = card(content);
         for (int i = 0; i < N; i++) input(inputs, Market.COINS[i] + " quantity", "hold_" + Market.COINS[i]);
         input(inputs, "Cash, USD", "hold_USD");
-        button(content, "Calculate risk", () -> {
+        input(inputs, "Most I could accept losing, % (blank = 20)", "loss_limit");
+        button(content, "Check my portfolio", () -> {
             View focused = getCurrentFocus();
             if (focused != null) focused.clearFocus();
             getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(content.getWindowToken(), 0);
@@ -779,10 +783,12 @@ public final class DeskActivity extends DeskScreen {
             }
             values[i] = quantity * markets[i].price;
         }
-        if (!any) {
-            text(results, "Add at least one coin to see portfolio risk.", 15, SignalWidget.TEXT, false);
+        if (!any && cash <= 0) {
+            text(results, "Add coins or cash to get a plan.", 15, SignalWidget.TEXT, false);
             return;
         }
+        renderPlan(values, cash);
+        if (!any) return;
         Research.Portfolio p = Research.portfolio(values, cash, series());
         if (p == null) {
             text(results, "Risk not calculated. Current BTC history is required.", 15, SignalWidget.AMBER, false);
@@ -812,6 +818,54 @@ public final class DeskActivity extends DeskScreen {
                 + "\nEqual-volatility weight " + percent(100 * p.inverseVol[i]), percent(100 * p.riskShare[i]) + " of risk", SignalWidget.INK);
         if (cash > 0) row(mix, "Cash", percent(100 * cash / p.total) + " weight", SignalWidget.INK);
         text(mix, "Equal-volatility weights are a reference for comparison, not advice to rebalance.", 13, SignalWidget.TEXT, false);
+    }
+
+    private void renderPlan(double[] values, double cash) {
+        double limit = amount(Market.prefs(this).getString("loss_limit", ""));
+        if (!(limit > 0)) limit = 20;
+        boolean known = lagRisk != null && lagRisk.current(System.currentTimeMillis());
+        int[] fifth = new int[N];
+        if (known) for (LagRisk.Coin c : lagRisk.coins) for (int i = 0; i < N; i++) if (Market.COINS[i].equals(c.symbol)) fifth[i] = c.fifth;
+        Plan p = Plan.make(Market.COINS, values, cash, limit, assets, fifth, series());
+        if (p == null) {
+            text(results, loading ? "Loading price history…" : "No plan. Current price history is missing.", 15, SignalWidget.AMBER, false);
+            return;
+        }
+        LinearLayout plan = card(results);
+        text(plan, "Your plan", 18, SignalWidget.INK, true);
+        text(plan, p.reduce > 0 ? "Too much risk for your limit" : p.add > 0 ? "Room for up to " + dollars(p.add) : p.held.isEmpty() ? "Keep cash for now" : "Within your limit",
+            27, p.reduce > 0 ? SignalWidget.RED : p.add > 0 ? SignalWidget.GREEN : SignalWidget.AMBER, true);
+        row(plan, "Your loss limit\n" + percent(Math.min(limit, 100)) + " of " + dollars(p.total), dollars(p.limit), SignalWidget.INK);
+        if (!p.held.isEmpty()) row(plan, "Loss in a crash", dollars(p.atRisk), p.reduce > 0 ? SignalWidget.RED : SignalWidget.INK);
+        if (p.reduce > 0) row(plan, "Coins to move to cash to fit your limit", dollars(p.reduce), SignalWidget.RED);
+        text(plan, "The crash case assumes every coin falls together by 50%, or by its own worst fall of the last year if larger. Real falls can be worse: BTC fell 77% between 2021 and 2022.", 13, SignalWidget.TEXT, false);
+
+        if (!p.held.isEmpty()) {
+            LinearLayout check = card(results);
+            text(check, "Coins you hold", 18, SignalWidget.INK, true);
+            for (Plan.Coin c : p.held) {
+                row(check, c.name + " · " + dollars(c.value) + "\nCrash case −" + Math.round(100 * c.fall) + "%", c.reduce >= 1 ? "Reduce " + dollars(c.reduce) : c.warnings.isEmpty() ? "No warnings" : c.warnings.size() + (c.warnings.size() == 1 ? " warning" : " warnings"),
+                    c.reduce >= 1 ? SignalWidget.RED : c.warnings.isEmpty() ? SignalWidget.GREEN : SignalWidget.AMBER);
+                if (!c.warnings.isEmpty()) text(check, "• " + String.join("\n• ", c.warnings), 14, SignalWidget.TEXT, false);
+            }
+            text(check, "Reductions start with falling coins, cut each by the same percentage, and stop at your limit. Selling can have fees and tax.", 13, SignalWidget.TEXT, false);
+        }
+
+        LinearLayout fresh = card(results);
+        text(fresh, "New money", 18, SignalWidget.INK, true);
+        if (p.reduce > 0) text(fresh, "Do not add coins until your risk is back inside your limit.", 15, SignalWidget.INK, false);
+        else {
+            if (p.add < 1) text(fresh, cash <= 0 ? "Enter cash to see amounts." : p.ideas.isEmpty() ? "None of the " + N + " tracked coins passes every check today, so the plan is to wait in cash." : "Your limit is already used.", 15, SignalWidget.INK, false);
+            else for (Plan.Coin c : p.ideas) row(fresh, c.name, "up to " + dollars(c.add), SignalWidget.GREEN);
+            if (!p.rejected.isEmpty()) {
+                List<String> lines = new ArrayList<>();
+                for (Map.Entry<String, String> e : p.rejected.entrySet()) lines.add(e.getKey() + ": " + e.getValue());
+                bullets(fresh, "Not passing today", lines, SignalWidget.AMBER);
+            }
+        }
+        text(fresh, "A coin passes if it is above its 200-day average, up over 90 days" + (known ? ", and not in today's lag-risk group" : "") + ". Calmer coins get more, and no coin gets more than a quarter of your money."
+            + (known ? "" : " Today's lag-risk call is not available, so it was not used."), 13, SignalWidget.TEXT, false);
+        text(fresh, "These checks limit losses. In our tests a trend filter cut falls mainly by holding less, and it lost money after costs from May 2025 to November 2026. This is not financial advice.", 13, SignalWidget.AMBER, false);
     }
 
     private void bullets(LinearLayout root, String title, List<String> lines, int color) {
