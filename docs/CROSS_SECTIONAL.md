@@ -100,3 +100,16 @@ Falls were smaller mainly because the rule held little. Holding the same coins a
 ## Limits
 
 Binance perpetual prices stand in for Kraken spot. Cases on the same day are related, so 1,580 cases carry less information than 1,580 independent ones. The hold-out is now used, so any new rule needs later data to confirm it. No signal from this study is used to recommend a trade.
+
+## Direction: up or down
+
+The plan was written first: `PLAN_V5.md`. Two models tried to predict whether each coin would rise, from 1 January 2024 to November 2026. None passed, so the app shows no direction call from this work.
+
+| Model | Hold | Right | Always saying "fall" | Brier gain, t | After costs, per trade |
+|---|---|---|---|---|---|
+| Logistic | 1 day | 53.5% | 53.6% | 1.5 | -0.09% |
+| LightGBM | 1 day | 52.1% | 53.6% | -2.9 | -0.17% |
+| Logistic | 7 days | 56.4% | 58.1% | 0.3 | +0.14% (t 0.3) |
+| LightGBM | 7 days | 54.2% | 58.1% | -1.7 | -0.09% |
+
+A t above 2.5 was needed. On BTC, ETH, SOL, TAO, HYPE and PUMP the one-day models were right 51% of the time. The shuffled control showed no skill.

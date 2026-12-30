@@ -43,6 +43,7 @@ public final class DeskActivity extends DeskScreen {
     private Venues.Result books;
     private int booksCoin = -1, size = 1;
     private boolean booksLoading, showBooks, showFutures;
+    private boolean leverShort, leverWeek;
     private LagRisk lagRisk;
     private DeepDive[] dives;
     private long divesAt;
@@ -596,6 +597,7 @@ public final class DeskActivity extends DeskScreen {
         if (market != null) chart.update(market.bars);
         renderDeepDive(a);
         if (market != null) renderPatterns(market);
+        if (market != null) renderLeverage(card(content), market);
         if (a == null) {
             text(content, loading ? "Loading one year of history…" : market == null ? "Not loaded." : "Analysis needs one year of gap-free daily candles for this coin and BTC.", 15, SignalWidget.TEXT, false);
             return;
@@ -727,6 +729,38 @@ public final class DeskActivity extends DeskScreen {
         row(card, "Value area\n70% of trading happened here", Movers.price(area[1]) + " – " + Movers.price(area[2]), SignalWidget.INK);
         text(card, "We tested 40 classic patterns on crypto from 2020 to November 2026. Two worked as textbooks say, five did the opposite and the rest showed no clear effect. "
             + "Red marks patterns after which coins tended to lag. Volume profile levels are a description, not a signal.", 13, SignalWidget.TEXT, false);
+    }
+
+    private void renderLeverage(LinearLayout card, Market.Snapshot market) {
+        text(card, "Leverage risk, paper only", 18, SignalWidget.INK, true);
+        List<SignalMath.Bar> bars = market.bars;
+        int days = leverWeek ? 7 : 1;
+        if (!Research.contiguous(bars) || Leverage.test(bars, 20, days, true) == null) {
+            text(card, "Needs about 70 gap-free daily candles.", 15, SignalWidget.TEXT, false);
+            return;
+        }
+        Spinner side = picker(card, "Position", new String[]{"Long, gains if price rises", "Short, gains if price falls"}, leverShort ? 1 : 0);
+        Spinner hold = picker(card, "Hold for", new String[]{"1 day", "7 days"}, leverWeek ? 1 : 0);
+        Runnable changed = () -> {
+            boolean s = side.getSelectedItemPosition() == 1, w = hold.getSelectedItemPosition() == 1;
+            if (s == leverShort && w == leverWeek) return;
+            leverShort = s;
+            leverWeek = w;
+            card.removeAllViews();
+            renderLeverage(card, market);
+        };
+        side.setOnItemSelectedListener(listener(changed));
+        hold.setOnItemSelectedListener(listener(changed));
+        int tested = 0;
+        for (int x : Leverage.LEVELS) {
+            Leverage.Result r = Leverage.test(bars, x, days, !leverShort);
+            tested = r.days;
+            row(card, x + "x\nWiped out if price " + (leverShort ? "rises" : "falls") + String.format(Locale.US, " %.1f%% to ", 100 * Leverage.room(x)) + Market.price(Leverage.exit(market.price, x, !leverShort)),
+                String.format(Locale.US, "%.0f%% wiped out\n%.0f%% lost money", 100 * r.wiped, 100 * r.lost), r.wiped >= .05 ? SignalWidget.RED : SignalWidget.INK);
+        }
+        text(card, "This is what would have happened to a position opened on each of the last " + tested + " days. Wiped out means the whole stake is lost, even if the price later recovers.", 14, SignalWidget.TEXT, false);
+        text(card, "No long or short signal: our direction models were right 52% to 54% of the time over a day, no better than always saying fall (54%). "
+            + "Figures assume 0.5% maintenance margin and 0.1% cost, and leave out funding. Real exchanges can close you earlier.", 13, SignalWidget.TEXT, false);
     }
 
     private void loadDives() {
