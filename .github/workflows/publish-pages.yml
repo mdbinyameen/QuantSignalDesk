@@ -31,6 +31,8 @@ jobs:
           node scripts/build-pages.mjs
           node --check dist/pages/app.js
           node --check dist/pages/research.js
+          # The daily job keeps its results on a separate branch. Publish the dashboard without them until the first call exists.
+          if git fetch -q --depth 1 origin research-data; then git show FETCH_HEAD:research.json > dist/pages/data/research.json; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -36,6 +36,10 @@ public final class DeskActivity extends DeskScreen {
     private Movers.Ranking movers;
     private long moversAt;
     private boolean moversLoading, moversFailed;
+    private LagRisk lagRisk;
+    private long lagAt;
+    private boolean lagLoading, lagFailed, showLag;
+    private int lagCoin;
     private ScrollView scroll;
     private LinearLayout content, results;
 
@@ -74,7 +78,12 @@ public final class DeskActivity extends DeskScreen {
         render();
         refresh(false);
         loadFourHour(false);
-        if (tab == MOVERS) loadMovers(false);
+        if (tab == MOVERS) loadTab();
+    }
+
+    private void loadTab() {
+        if (showLag) loadLagRisk(false);
+        else loadMovers(false);
     }
 
     @Override protected void onDestroy() {
@@ -95,7 +104,7 @@ public final class DeskActivity extends DeskScreen {
         tab = index;
         scroll.scrollTo(0, 0);
         render();
-        if (tab == MOVERS) loadMovers(false);
+        if (tab == MOVERS) loadTab();
     }
 
     private void refresh(boolean force) {
@@ -202,8 +211,95 @@ public final class DeskActivity extends DeskScreen {
         });
     }
 
+    private void loadLagRisk(boolean force) {
+        long now = System.currentTimeMillis();
+        if (lagRisk == null) lagRisk = Market.savedLagRisk(this);
+        if (lagLoading || (!force && lagRisk != null && now >= lagAt && now - lagAt < REFRESH_MS)) return;
+        lagLoading = true;
+        lagFailed = false;
+        render();
+        io.execute(() -> {
+            LagRisk latest = null;
+            try {
+                latest = Market.lagRisk(getApplicationContext());
+            } catch (Exception e) {
+                // The screen reports the failure. A saved call stays visible only until its window closes.
+            }
+            LagRisk result = latest;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                if (result != null) {
+                    lagRisk = result;
+                    lagAt = System.currentTimeMillis();
+                }
+                lagLoading = false;
+                lagFailed = result == null;
+                if (tab == MOVERS && showLag) render();
+            });
+        });
+    }
+
+    private void renderLagRisk() {
+        text(content, "Which liquid coins look more likely to do worse than the middle coin over one day. It does not say a coin will fall, and it is not advice to trade.", 15, SignalWidget.TEXT, false);
+        if (lagLoading) text(content, "Loading today's call…", 14, SignalWidget.TEXT, false);
+        else if (lagFailed) text(content, "Could not load the latest call. Check your connection.", 14, SignalWidget.AMBER, false);
+        LagRisk r = lagRisk;
+        if (r != null && !r.current(System.currentTimeMillis())) {
+            text(content, "The last call ended " + UTC.format(Instant.ofEpochMilli(r.to)) + ". A new call normally appears between 11:30 and 16:00 UTC.", 15, SignalWidget.AMBER, false);
+        } else if (r != null) {
+            text(content, "Call for " + UTC.format(Instant.ofEpochMilli(r.from)) + " to " + UTC.format(Instant.ofEpochMilli(r.to)), 13, SignalWidget.TEXT, false);
+            String[] names = new String[r.coins.size()];
+            for (int i = 0; i < names.length; i++) names[i] = r.coins.get(i).symbol + (r.coins.get(i).fifth == 1 ? " · more likely to lag" : "");
+            lagCoin = Math.min(lagCoin, names.length - 1);
+            Spinner picker = picker(content, "Coin, highest lag risk first", names, lagCoin);
+            picker.setOnItemSelectedListener(listener(() -> {
+                if (picker.getSelectedItemPosition() == lagCoin) return;
+                lagCoin = picker.getSelectedItemPosition();
+                render();
+            }));
+            LagRisk.Coin c = r.coins.get(lagCoin);
+            LinearLayout report = card(content);
+            text(report, c.symbol + " report", 18, SignalWidget.INK, true);
+            text(report, c.fifth == 1 ? "More likely to lag" : "No clear edge", 27, c.fifth == 1 ? SignalWidget.RED : SignalWidget.AMBER, true);
+            row(report, "Chance of lagging the middle coin", percent(100 * c.lag), SignalWidget.INK);
+            text(report, c.fifth == 1 ? "50% would be a coin flip, so this is a small tilt." : "Only the lowest-scoring fifth gets a warning. The other groups were too close to 50% in testing.", 13, SignalWidget.TEXT, false);
+            bullets(report, "Points to lagging", r.evidence(c, true), SignalWidget.RED);
+            bullets(report, "Points the other way", r.evidence(c, false), SignalWidget.GREEN);
+            LinearLayout math = card(content);
+            text(math, "The math", 18, SignalWidget.INK, true);
+            text(math, "Weight × rank. Ranks run from −0.5 (lowest coin) to +0.5 (highest).", 13, SignalWidget.TEXT, false);
+            for (int i = 0; i < LagRisk.KEYS.length; i++) row(math, r.math(c, i), String.format(Locale.US, "%+.3f", r.part(c, i)), SignalWidget.INK);
+            row(math, "Score", String.format(Locale.US, "%+.3f", r.sum(c)), SignalWidget.INK);
+            row(math, "Place, lowest score first", (lagCoin + 1) + " of " + names.length, SignalWidget.INK);
+        }
+        if (r != null) {
+            LinearLayout record = card(content);
+            text(record, "Track record", 18, SignalWidget.INK, true);
+            row(record, "Past test: flagged coins that lagged\n" + r.testedDays + " days, July 2024 to November 2026", percent(r.testedLagged), SignalWidget.INK);
+            row(record, "Live: flagged coins that lagged\n" + r.liveDays + (r.liveDays == 1 ? " day marked" : " days marked"), percent(r.liveLagged), SignalWidget.INK);
+            if (r.liveDays > 0) row(record, "Live forecast error (Brier)\nAlways saying 50% scores 0.2500", String.format(Locale.US, "%.4f", r.brier), SignalWidget.INK);
+            if (Double.isFinite(r.liveT)) row(record, "Live t-statistic\nAbove 2 is unlikely to be luck", number(r.liveT), SignalWidget.INK);
+            text(record, "Every call is saved before its 24 hours begin and marked afterwards, wrong calls included. About two months of live days are needed before this record means much. "
+                + "Trading on the score lost money after fees in the past test.", 13, SignalWidget.TEXT, false);
+        }
+        if (!lagLoading) button(content, "Refresh", () -> loadLagRisk(true));
+        text(content, "Covers up to 100 of the most-traded Binance perpetual contracts, using Binance's public data archive.", 13, SignalWidget.TEXT, false);
+    }
+
     private void renderMovers() {
         text(content, "Movers", 29, SignalWidget.INK, true);
+        Spinner view = picker(content, "Show", new String[]{"Rising now", "Lag risk"}, showLag ? 1 : 0);
+        view.setOnItemSelectedListener(listener(() -> {
+            if ((view.getSelectedItemPosition() == 1) == showLag) return;
+            showLag = !showLag;
+            render();
+            if (showLag) loadLagRisk(false);
+            else loadMovers(false);
+        }));
+        if (showLag) {
+            renderLagRisk();
+            return;
+        }
         text(content, "Established coins that have already risen in the last 24 hours. This does not predict what rises next and is not advice to buy.", 15, SignalWidget.TEXT, false);
         if (moversLoading) text(content, "Scanning 1,000 coins…", 14, SignalWidget.TEXT, false);
         else if (moversFailed) text(content, "Scan failed. The free data service may be busy. Wait a minute and try again.", 14, SignalWidget.AMBER, false);
@@ -310,7 +406,7 @@ public final class DeskActivity extends DeskScreen {
         LinearLayout about = card(content);
         text(about, "Privacy and risk", 18, SignalWidget.INK, true);
         text(about, "Quant Signal Desk has no account, ads or tracking. Your holdings and settings stay on this device and are deleted when you uninstall. "
-            + "Prices come directly from Kraken. The Movers tab also uses CoinGecko. Both can see your IP address like any website. This app is not affiliated with them.\n\n"
+            + "Prices come directly from Kraken. The Movers tab also uses CoinGecko and a daily research file on GitHub. Each can see your IP address like any website. This app is not affiliated with them.\n\n"
             + "For research only. This is not financial advice, and crypto can lose all of its value.", 14, SignalWidget.TEXT, false);
         button(about, "Read the privacy policy", () -> {
             try {

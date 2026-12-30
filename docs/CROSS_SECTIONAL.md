@@ -30,6 +30,17 @@ A separate in-sample search over 80 portfolio designs found a best Sharpe ratio 
 | 10% to 20% | 3,647 | 43% | -1.2% | +0.1% |
 | All coins | 88,200 | 46% | -0.4% | -0.1% |
 
+## Daily lag-risk call
+
+`crypto-signal-desk/research/daily.py` applies the frozen 24-hour weights each day and saves the call to the `research-data` branch before its window opens. Binance's archive publishes candles hours late, so a score made at 00:00 UTC covers 16:00 UTC to 16:00 UTC the next day. That delay weakens it:
+
+| Lowest-scoring fifth, after July 2024 | Lagged the median coin | t |
+|---|---:|---:|
+| Entry at once | 56.3% | 15.0 |
+| Entry 16 hours later, as published | 54.0% | 10.1 |
+
+The delayed version was checked on the already-used hold-out period, so it is a robustness check, not a fresh confirmation. The published probabilities were set on data before July 2024 with the same delay. The live scorecard is the independent test: it starts empty and is never backfilled.
+
 ## Limits
 
 Binance perpetual prices stand in for Kraken spot. Cases on the same day are related, so 1,580 cases carry less information than 1,580 independent ones. The hold-out is now used, so any new rule needs later data to confirm it. No signal from this study is used to recommend a trade.
