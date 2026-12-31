@@ -9,6 +9,7 @@
   <color name="rule">#2B3A44</color>
   <color name="button">#24333C</color>
   <color name="accent">#7CC4D4</color>
+  <color name="violet">#BBA6EC</color>
   <color name="fill">#23434D</color>
   <color name="on_accent">#0F181E</color>
 </resources>

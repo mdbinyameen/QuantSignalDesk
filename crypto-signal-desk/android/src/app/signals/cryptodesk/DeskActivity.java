@@ -58,7 +58,7 @@ public final class DeskActivity extends DeskScreen {
     private boolean lagLoading, lagFailed, showLag;
     private int lagCoin;
     private ScrollView scroll;
-    private long touched;
+    private long touched, inspected = -1;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -524,9 +524,7 @@ public final class DeskActivity extends DeskScreen {
             move.setPadding(0, 0, 0, 0);
             item.addView(left, new LinearLayout.LayoutParams(0, -2, 1));
             if (m != null && getResources().getConfiguration().fontScale <= 1.3f) {
-                PriceLine spark = new PriceLine(this, m.bars, 30, Double.NaN, Double.NaN);
-                spark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-                item.addView(spark, new LinearLayout.LayoutParams(dp(64), dp(28)));
+                item.addView(CandleChart.small(this, m.bars), new LinearLayout.LayoutParams(dp(64), dp(28)));
             }
             LinearLayout.LayoutParams end = new LinearLayout.LayoutParams(-2, -2);
             end.setMarginStart(dp(12));
@@ -543,6 +541,7 @@ public final class DeskActivity extends DeskScreen {
     }
 
     private void select(int index) {
+        inspected = -1;
         coin = index;
         Market.prefs(this).edit().putInt("native_pair", index).apply();
         loadFourHour(false);
@@ -558,18 +557,9 @@ public final class DeskActivity extends DeskScreen {
         figure(content, market == null ? "—" : Movers.price(market.price));
         boolean ready = market != null && market.bars.size() >= 60 && Research.contiguous(market.bars);
         double day = ready ? PriceRange.move(market.bars, market.bars.size(), 1) : Double.NaN, week = ready ? PriceRange.move(market.bars, market.bars.size(), 7) : Double.NaN;
-        if (market != null) {
-            double last = market.bars.get(market.bars.size() - 1).close;
-            boolean fan = !Double.isNaN(day) && !Double.isNaN(week);
-            PriceLine chart = new PriceLine(this, market.bars, 60, day, week);
-            chart.setContentDescription(NAMES[coin] + " price over 60 days." + (fan ? " Over the next 7 days it normally stays between " + Movers.price(last * Math.exp(-week)) + " and " + Movers.price(last * Math.exp(week)) + "." : ""));
-            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(-1, dp(210));
-            size.setMargins(0, dp(10), 0, 0);
-            content.addView(chart, size);
-            ends(content, "Last 60 days", fan ? "Next 7 days, normal range" : "");
-        }
-        renderStatus(content);
         renderVerdict(a);
+        if (market != null) renderChart(market, day, week);
+        renderStatus(content);
         if (!Double.isNaN(day) && Research.current(market.bars, System.currentTimeMillis())) renderChances(market);
         if (!Double.isNaN(day) && !Double.isNaN(week)) renderRange(market, day, week);
         renderFacts();
@@ -587,20 +577,48 @@ public final class DeskActivity extends DeskScreen {
         }
         section(more, "Orders waiting on exchanges", "Buy and sell walls across nine exchanges", this::renderBooks);
         section(more, "Futures market", "What traders with borrowed money pay", this::renderPerp);
-        if (market != null) section(more, "Daily candles", "Open, high, low and close for each day", body -> {
-            TextView ohlc = new TextView(this);
-            ohlc.setTextColor(getColor(SignalWidget.TEXT));
-            ohlc.setTextSize(14);
-            CandleChart chart = new CandleChart(this, bar -> ohlc.setText(bar == null ? "No candles loaded." :
-                LocalDate.ofEpochDay(bar.time / Research.DAY) + "\nOpen " + Market.price(bar.open) + "   High " + Market.price(bar.high)
-                    + "\nLow " + Market.price(bar.low) + "   Close " + Market.price(bar.close)));
-            chart.setContentDescription("Daily candle chart. Tap to read one day.");
-            body.addView(chart, new LinearLayout.LayoutParams(-1, dp(208)));
-            body.addView(ohlc);
-            chart.update(market.bars);
-        });
         line(more);
         if (a == null && !loading) note(content, "Some sections need one year of daily prices for this coin and for BTC.");
+    }
+
+    private void renderChart(Market.Snapshot market, double day, double week) {
+        int frame = Market.prefs(this).getInt("chart_frame", 1), show = Market.prefs(this).getInt("chart_show", CandleChart.AVERAGES | CandleChart.VOLUME | CandleChart.RSI | CandleChart.MACD);
+        choice(content, null, new String[]{"4 hours", "1 day", "1 week"}, frame, i -> { inspected = -1; Market.prefs(this).edit().putInt("chart_frame", i).apply(); render(); });
+        List<SignalMath.Bar> bars = frame == 1 ? market.bars : frame == 2 ? Technical.weekly(market.bars) : fourHourCoin == coin && fourHour != null ? fourHour.bars : null;
+        if (bars == null || bars.size() < 2) note(content, frame == 0 && fourHourLoading ? "Loading 4-hour candles…" : "No candles for this view yet.");
+        else {
+            TextView reading = new TextView(this);
+            CandleChart[] chart = new CandleChart[1];
+            chart[0] = new CandleChart(this, bar -> {
+                if (chart[0] == null) return;
+                inspected = chart[0].selectedTime();
+                reading.setText(chart[0].reading());
+            });
+            boolean fan = frame == 1 && Research.current(market.bars, System.currentTimeMillis());
+            chart[0].options(show, market.price, fan ? day : Double.NaN, fan ? week : Double.NaN);
+            long keep = inspected;
+            chart[0].update(bars);
+            chart[0].select(keep);
+            content.addView(chart[0], new LinearLayout.LayoutParams(-1, -2));
+            reading.setTextColor(getColor(SignalWidget.INK));
+            reading.setTextSize(14);
+            reading.setLineSpacing(0, 1.15f);
+            reading.setPadding(0, dp(8), 0, dp(10));
+            content.addView(reading);
+        }
+        toggles(content, new String[]{"Averages", "Bands", "Volume", "RSI", "MACD"}, new int[]{CandleChart.AVERAGES, CandleChart.BANDS, CandleChart.VOLUME, CandleChart.RSI, CandleChart.MACD}, show,
+            next -> { Market.prefs(this).edit().putInt("chart_show", next).apply(); render(); });
+        section(content, "How to read this chart", "What each line and colour means", body -> {
+            note(body, "Tap a candle, or drag sideways, to read it.");
+            row(body, "Candle\nGreen closed higher than it opened, red lower. The thin line shows the highest and lowest price", "", SignalWidget.INK);
+            row(body, "Averages of 20, 50 and 200 candles\nPrice above them means it has been rising", "", SignalWidget.INK);
+            row(body, "Bands\nWhere most recent prices were. Outside them is an unusual move", "", SignalWidget.INK);
+            row(body, "Volume\nHow much was traded on Kraken", "", SignalWidget.INK);
+            row(body, "RSI, 0 to 100\nAbove 70 it rose fast, below 30 it fell fast", "", SignalWidget.INK);
+            row(body, "MACD\nAbove its signal line, momentum is up. Below it, momentum is down", "", SignalWidget.INK);
+            row(body, "Shaded area\nWhere the price normally stays over the next 7 days. The dashed line is the latest price", "", SignalWidget.INK);
+            note(body, "Indicators describe what already happened. In our tests, most chart signals did not show what comes next.");
+        });
     }
 
     /** Puts tested evidence in the answer and leaves the rest below, so a long list cannot pass for proof. */

@@ -51,7 +51,7 @@ public final class ForecastActivity extends DeskScreen {
         ohlc.setTextColor(getColor(SignalWidget.TEXT));
         ohlc.setTextSize(14);
         chart = new CandleChart(this, this::inspect);
-        marketPanel.addView(chart, new LinearLayout.LayoutParams(-1, dp(208)));
+        marketPanel.addView(chart, new LinearLayout.LayoutParams(-1, -2));
         marketPanel.addView(ohlc);
         button(marketPanel, "Update prices", this::refresh);
 
@@ -135,6 +135,7 @@ public final class ForecastActivity extends DeskScreen {
     private void renderMarket(String status) {
         price.setText(asset == null ? "—" : Market.COINS[currentCoin] + " " + Market.price(asset.price));
         marketStatus.setText(asset == null ? status : status + ". Price from " + timestamp(asset.fetched / 1000));
+        chart.options(CandleChart.AVERAGES | CandleChart.VOLUME | CandleChart.RSI | CandleChart.MACD, asset == null ? Double.NaN : asset.price, Double.NaN, Double.NaN);
         chart.update(asset == null ? Collections.emptyList() : asset.bars);
     }
 
@@ -157,8 +158,7 @@ public final class ForecastActivity extends DeskScreen {
 
     private void inspect(SignalMath.Bar bar) {
         ohlc.setText(bar == null ? "Closed candles appear after the first update." :
-            timestamp(bar.time) + "\nOpen " + Market.price(bar.open) +
-            "   High " + Market.price(bar.high) + "\nLow " + Market.price(bar.low) + "   Close " + Market.price(bar.close));
+            chart.reading());
     }
 
     private void show(TextView target, PaperForecast.Result view) {

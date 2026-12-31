@@ -98,6 +98,12 @@ public final class SignalWidget extends AppWidgetProvider {
    float y0=y(row.open,lo,span,h),y1=y(row.close,lo,span,h);
    canvas.drawRect(x-half,Math.min(y0,y1),x+half,Math.max(y0,y1)+1,p);
   }
+  Indicators lines=new Indicators(b);p.setStrokeWidth(1.5f);
+  for(int i=start+1;i<b.size();i++)for(int k=0;k<2;k++){
+   double[] v=k==0?lines.ema20:lines.ema50;p.setColor(c.getColor(k==0?R.color.accent:AMBER));
+   // An average outside the price range would draw over the edge.
+   if(v[i-1]>=lo&&v[i-1]<=hi&&v[i]>=lo&&v[i]<=hi)canvas.drawLine(5+(i-start-.5f)*step,y(v[i-1],lo,span,h),5+(i-start+.5f)*step,y(v[i],lo,span,h),p);
+  }
   return bmp;
  }
  private static float y(double p,double lo,double span,int h){return 6+(h-12)*(1-(float)((p-lo)/span));}

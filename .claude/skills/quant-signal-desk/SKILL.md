@@ -7,7 +7,7 @@ description: Everything needed to work on Quant Signal Desk, the Android crypto 
 
 A crypto research product. It explains the market in plain words and never trades. Repository: `mdbinyameen/QuantSignalDesk`, public. Package: `app.signals.cryptodesk`.
 
-This guide was written on 31 December 2026 at app version 0.16.0. Versions, live results and open pull requests change, so check them with the commands below instead of quoting this page.
+This guide was written on 31 December 2026 at app version 0.17.0. Versions, live results and open pull requests change, so check them with the commands below instead of quoting this page.
 
 ## Parts
 
@@ -25,13 +25,13 @@ No AI model picks coins. The second engine is a trained LightGBM model (`engine2
 Eleven coins: BTC, ETH, SOL, XRP, ADA, LINK, DOGE, AVAX, TAO, HYPE, PUMP. The first eight make the market score.
 
 - **Today**: market weak, mixed or strong, and each coin's price.
-- **Coins**: verdict, 7-day price fan, chances of a 5% move, normal range, then rows that open: leverage, chart patterns, size, trend, risk, order books, futures, candles.
+- **Coins**: verdict, candle chart (4 hours, 1 day, 1 week) with averages, bands, volume, RSI, MACD and a 7-day range, chances of a 5% move, normal range, then rows that open: leverage, chart patterns, size, trend, risk, order books, futures.
 - **My money**: quantities and cash typed by the user, kept on the phone. Shows a plan that fits a loss limit.
 - **Explore**: coins already rising, coins the daily call rates weak, paper forecasts, widget settings.
 
 Prices come from Kraken when the app opens (if over 15 minutes old), every minute while it is open, and on **Update prices**. The widget asks Android for an update every 30 minutes. Trends, ranges and calls use daily closes.
 
-Main files in `android/src/app/signals/cryptodesk/`: `DeskActivity` (all four tabs), `DeskScreen` (shared layout), `Market` (network and storage), `Research` (score and risk), `PriceRange` and `ChanceTable`, `LagRisk` (daily call), `Venues` and `Depth` (order books), `Plan`, `Movers`, `Leverage`, `Patterns`. `PatternStats` and `ChanceTable` are written by research scripts; do not edit them by hand.
+Main files in `android/src/app/signals/cryptodesk/`: `DeskActivity` (all four tabs), `DeskScreen` (shared layout), `Market` (network and storage), `Research` (score and risk), `CandleChart` and `Indicators` (every price chart), `PriceRange` and `ChanceTable`, `LagRisk` (daily call), `Venues` and `Depth` (order books), `Plan`, `Movers`, `Leverage`, `Patterns`. `PatternStats` and `ChanceTable` are written by research scripts; do not edit them by hand.
 
 ## What was tested, and what it means
 

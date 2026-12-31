@@ -209,17 +209,7 @@ abstract class DeskScreen extends Activity {
         LinearLayout line = new LinearLayout(this);
         for (int i = 0; i < options.length; i++) {
             int index = i;
-            TextView item = new TextView(this);
-            item.setText(options[i]);
-            item.setTextSize(15);
-            item.setGravity(Gravity.CENTER);
-            item.setMinHeight(dp(48));
-            item.setMinWidth(dp(56));
-            item.setPadding(dp(16), 0, dp(16), 0);
-            item.setSelected(i == selected);
-            item.setTypeface(i == selected ? MEDIUM : Typeface.DEFAULT);
-            item.setTextColor(getColor(i == selected ? R.color.on_accent : SignalWidget.INK));
-            item.setBackground(pressable(i == selected ? ACCENT : PANEL, 24));
+            TextView item = chip(options[i], i == selected);
             item.setOnClickListener(v -> { if (index != selected) pick.accept(index); });
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
             params.setMarginEnd(dp(8));
@@ -230,6 +220,38 @@ abstract class DeskScreen extends Activity {
         params.setMargins(0, dp(6), 0, dp(10));
         root.addView(scroll, params);
         scroll.post(() -> { if (selected < line.getChildCount()) scroll.scrollTo(Math.max(0, line.getChildAt(selected).getLeft() - dp(56)), 0); });
+    }
+
+    /** Choices that can be on together. */
+    final void toggles(LinearLayout root, String[] options, int[] flags, int on, IntConsumer change) {
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout line = new LinearLayout(this);
+        for (int i = 0; i < options.length; i++) {
+            int flag = flags[i];
+            TextView item = chip(options[i], (on & flag) != 0);
+            item.setOnClickListener(v -> change.accept(on ^ flag));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, -2);
+            params.setMarginEnd(dp(8));
+            line.addView(item, params);
+        }
+        scroll.addView(line);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private TextView chip(String label, boolean selected) {
+        TextView item = new TextView(this);
+        item.setText(label);
+        item.setTextSize(15);
+        item.setGravity(Gravity.CENTER);
+        item.setMinHeight(dp(48));
+        item.setMinWidth(dp(56));
+        item.setPadding(dp(16), 0, dp(16), 0);
+        item.setSelected(selected);
+        item.setTypeface(selected ? MEDIUM : Typeface.DEFAULT);
+        item.setTextColor(getColor(selected ? R.color.on_accent : SignalWidget.INK));
+        item.setBackground(pressable(selected ? ACCENT : PANEL, 24));
+        return item;
     }
 
     final Spinner picker(LinearLayout root, String label, String[] options, int selected) {

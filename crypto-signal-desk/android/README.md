@@ -3,7 +3,7 @@
 The native Android 8.0+ app opens on four tabs. Each screen states the answer first and keeps the figures in rows that open when tapped.
 
 - **Today** says whether the market is weak, mixed or strong, from a 0 to 100 score, and lists your coins first and then the rest of the eleven. TAO, HYPE and PUMP are tracked but do not enter the score.
-- **Coins** draws 60 days of prices that open into a fan: the range where the price normally stays over the next 7 days. Below it are a plain verdict, coin facts, and rows for trend signals, risk numbers, futures, daily candles, a costed replay of the 200-day trend rule and a position size.
+- **Coins** starts with a plain verdict, then a candle chart for 4 hours, 1 day or 1 week with averages of 20, 50 and 200 candles, Bollinger bands, volume, RSI and MACD. Tap or drag to read one candle. The daily chart ends in a shaded area where the price normally stays over the next 7 days. Below are coin facts and rows for trend signals, risk numbers, futures, a costed replay of the 200-day trend rule and a position size.
 - The verdict in Coins puts the second engine's call with the trend, and **Why, in the engine's words** gives each reason's actual value and how often coins at that level lagged in testing. It then lists supply, dilution, trading and on-chain value as untested facts. Figures come from CoinGecko and Coin Metrics.
 - **Chart patterns** in Coins lists classic patterns from the last 7 days, what textbooks expect and what followed in our test, plus a 60-day volume profile. Patterns do not change the engine's call.
 - **Chances in the next 24 hours** in Coins gives the tested chance that a coin touches a price 5% above or below the current one. It does not say which comes first or where the price ends.
