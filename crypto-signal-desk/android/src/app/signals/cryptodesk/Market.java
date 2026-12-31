@@ -56,6 +56,17 @@ final class Market {
   Snapshot s=parse(raw,now,limit);String k=key(coin,frame);
   prefs(c).edit().putString(k,raw).putLong(k+"_time",now).apply();return s;
  }
+ /** Kraken answers under its own older names for four of the pairs. */
+ private static final String[] TICKERS={"XXBTZUSD","XETHZUSD","SOLUSD","XXRPZUSD","ADAUSD","LINKUSD","XDGUSD","AVAXUSD","TAOUSD","HYPEUSD","PUMPUSD"};
+ /** Last traded prices for every coin in one small request; NaN where Kraken sent none. */
+ static double[] prices() throws IOException,JSONException{
+  JSONObject all=kraken("Ticker?pair="+String.join(",",PAIRS));double[] out=new double[PAIRS.length];
+  for(int i=0;i<out.length;i++){
+   JSONObject t=all.optJSONObject(TICKERS[i]);double p=t==null?Double.NaN:t.getJSONArray("c").getDouble(0);
+   out[i]=p>0&&Double.isFinite(p)?p:Double.NaN;
+  }
+  return out;
+ }
  static class Perp {
   final double hourlyFunding,openInterestUsd,basisPct;
   Perp(double f,double oi,double b){hourlyFunding=f;openInterestUsd=oi;basisPct=b;}

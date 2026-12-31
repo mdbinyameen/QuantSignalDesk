@@ -2,6 +2,11 @@ package app.signals.cryptodesk;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.accessibility.AccessibilityManager;
+import android.view.MotionEvent;
+import android.os.SystemClock;
+import android.os.Looper;
+import android.os.Handler;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
@@ -23,7 +28,7 @@ public final class DeskActivity extends DeskScreen {
     private static final int FOUR_HOUR = 2, DAILY = 3, HISTORY = 721, N = Market.COINS.length;
     private static final int MARKETS = 0, RESEARCH = 1, PORTFOLIO = 2, MOVERS = 3;
     private static final String PRIVACY_URL = "https://github.com/mdbinyameen/QuantSignalDesk/blob/main/docs/PRIVACY.md";
-    private static final long REFRESH_MS = 15 * 60_000L;
+    private static final long REFRESH_MS = 15 * 60_000L, PRICE_MS = 60_000L, READING_MS = 10_000L;
     private static final double RISK_PCT = 1, STOP_ATRS = 2;
     private static final DateTimeFormatter UTC =
         DateTimeFormatter.ofPattern("MMM d, HH:mm 'UTC'", Locale.US).withZone(ZoneOffset.UTC), DATE = DateTimeFormatter.ofPattern("MMM d", Locale.US).withZone(ZoneOffset.UTC);
@@ -53,6 +58,14 @@ public final class DeskActivity extends DeskScreen {
     private boolean lagLoading, lagFailed, showLag;
     private int lagCoin;
     private ScrollView scroll;
+    private long touched;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            loadPrices();
+            handler.postDelayed(this, PRICE_MS);
+        }
+    };
     private LinearLayout content, results;
 
     @Override public void onCreate(Bundle state) {
@@ -94,6 +107,39 @@ public final class DeskActivity extends DeskScreen {
         if (tab == MOVERS) loadTab();
         if (tab == PORTFOLIO || tab == RESEARCH) loadLagRisk(false);
         if (tab == RESEARCH) loadDives();
+        handler.postDelayed(tick, PRICE_MS);
+    }
+
+    @Override protected void onPause() {
+        handler.removeCallbacks(tick);
+        super.onPause();
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        touched = SystemClock.elapsedRealtime();
+        return super.dispatchTouchEvent(event);
+    }
+
+    /** New prices every minute while the app is open. Candles and the analysis keep their own timing. */
+    private void loadPrices() {
+        if (loading) return;
+        io.execute(() -> {
+            double[] latest;
+            try {
+                latest = Market.prices();
+            } catch (Exception e) {
+                return;     // The screen keeps the older price with its time.
+            }
+            long now = System.currentTimeMillis();
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                for (int i = 0; i < N; i++)
+                    if (markets[i] != null && !Double.isNaN(latest[i])) markets[i] = new Market.Snapshot(markets[i].bars, latest[i], now);
+                // Redrawing would interrupt a finger on a chart, or a screen reader.
+                boolean busy = SystemClock.elapsedRealtime() - touched < READING_MS || getSystemService(AccessibilityManager.class).isTouchExplorationEnabled();
+                if (tab != MOVERS && !busy) update();
+            });
+        });
     }
 
     private void loadTab() {
