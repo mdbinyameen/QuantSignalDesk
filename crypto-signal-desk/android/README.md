@@ -32,21 +32,17 @@ References:
 - https://developer.android.com/develop/ui/views/appwidgets
 - https://docs.kraken.com/api-reference/market-data/get-ohlc-data
 
-## Signal-only regression tests (no Android SDK)
+## Tests (no Android SDK)
 
-With a JDK installed, from this directory:
+With JDK 17 installed, run `bash test/run.sh` from this directory.
 
-```sh
-mkdir -p build/signal-tests
-javac -d build/signal-tests src/app/signals/cryptodesk/SignalMath.java test/SignalMathTest.java
-java -cp build/signal-tests app.signals.cryptodesk.SignalMathTest
-javac -encoding UTF-8 -d build/signal-tests src/app/signals/cryptodesk/{SignalMath,Research,Technical}.java test/ResearchTest.java
-java -cp build/signal-tests app.signals.cryptodesk.ResearchTest
-```
+The tests cover every calculation file. The signal test verifies the latest completed UTC bar, gaps, duplicates, invalid OHLC and warm-up requirements using synthetic data. It does not validate Android rendering, Kraken connectivity or APK signing. The widget's fixed starter rules remain separate from the dashboard ranking.
 
-The test verifies the latest completed UTC bar, gaps, duplicates, invalid OHLC and warm-up requirements using synthetic data. It does not validate Android rendering, Kraken connectivity or APK signing. The widget's fixed starter rules remain separate from the dashboard ranking.
+## Download
 
-## Download a CI-built test APK
+The [latest release](https://github.com/mdbinyameen/QuantSignalDesk/releases/latest) is the normal download. Every merge that changes the app creates one and sends it to Google Play internal testing.
+
+### CI-built test APK
 
 Open the repository's **Actions** tab, select **Verify and build Android APK**, and download the `Quant-Signal-Desk-APK` artifact from a successful run. The ZIP contains an APK and SHA-256 checksum. It is intended for personal testing on Android 8.0+ and is not a Google Play release.
 

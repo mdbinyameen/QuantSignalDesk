@@ -2,12 +2,41 @@
 
 # Quant Signal Desk
 
-A crypto market research dashboard for eight USD spot pairs, with four-hour forecasts, Long / Short / Hold research signals, transaction-cost sensitivity and portfolio risk. The native Android app adds a market regime score, a research note for each coin, portfolio risk and stress tests. It also has paper forecasts and a home-screen widget.
+A crypto research app for Android, with a web dashboard. It explains the market in plain words, shows how much a coin normally moves, and helps you limit losses. It has no access to accounts or wallets and cannot trade.
 
-- [Open the dashboard](https://mdbinyameen.github.io/QuantSignalDesk/)
-- [Test 24-hour and 72-hour paper signals and review the Kraken replay](docs/HOLDING_PERIODS.md)
-- [View the multi-year backtest and reproduce it](docs/BACKTEST.md)
-- [Build the dashboard](crypto-signal-desk/dashboard/README.md)
-- [Download the Android APK from Actions](https://github.com/mdbinyameen/QuantSignalDesk/actions/workflows/verify-and-apk.yml)
+- [Download the latest Android app](https://github.com/mdbinyameen/QuantSignalDesk/releases/latest) (Android 8.0 or newer)
+- [Open the web dashboard](https://mdbinyameen.github.io/QuantSignalDesk/)
+- [See the pretend $100 account](https://mdbinyameen.github.io/QuantSignalDesk/practice.html)
+- [Read the privacy policy](docs/PRIVACY.md)
 
-Live data comes from Kraken. Historical validation uses Coinbase USD spot candles. Hold means no new position, and Short indicates a bearish view. The live action stays at Hold while the tested models lack an after-cost edge. The software has no account access or order execution.
+## What the app shows
+
+| Tab | What it tells you |
+| --- | --- |
+| Today | Whether the market is weak, mixed or strong, and the price of eleven coins |
+| Coins | A plain verdict, the normal price range, the chance of a 5% move, and details that open when tapped |
+| My money | What you could lose in a crash and how to stay within your limit. Your entries stay on the phone |
+| Explore | Coins that already rose today, coins our daily call rates weak, and older tools |
+
+Prices update every minute while the app is open. Trends and daily calls use daily closing prices.
+
+## What works and what does not
+
+Each idea was tested on past data. The app says so when one failed.
+
+- **Works:** the 90% price range held about 91% of the time. The chance of a 5% move within a day was within 2 points of what happened, on average.
+- **Works a little:** coins the daily call flagged as weak did worse than the middle coin 56% of the time. Trading on it lost money after fees.
+- **Does not work:** predicting whether a price goes up or down. No method we tested beat a simple guess.
+
+See the [study](docs/CROSS_SECTIONAL.md), the [four-hour backtest](docs/BACKTEST.md) and the [24 and 72-hour forecasts](docs/HOLDING_PERIODS.md).
+
+## How it runs
+
+GitHub's computers save a daily call before 16:00 UTC, mark earlier ones, and update a pretend $100 account that uses Hyperliquid's public prices. The phone app gets prices directly from public exchange feeds.
+
+- [Android app](crypto-signal-desk/android/README.md)
+- [Dashboard](crypto-signal-desk/dashboard/README.md)
+- [Research and daily job](crypto-signal-desk/research/README.md)
+- [Project guide for Claude Code](.claude/skills/quant-signal-desk/SKILL.md)
+
+For research and learning, not financial advice. You can lose all the money you put into crypto.
