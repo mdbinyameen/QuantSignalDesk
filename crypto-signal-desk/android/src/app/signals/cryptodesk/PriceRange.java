@@ -24,6 +24,15 @@ final class PriceRange {
         return move > 0 && Double.isFinite(move) ? move : Double.NaN;
     }
 
+    /** Chance of touching a price 5% above or below the current one within 24 hours, from 0 to 1. Tested in research/chances.py. */
+    static double chance(List<SignalMath.Bar> bars, boolean up) {
+        double need = (up ? Math.log(1.05) : -Math.log(.95)) * DAY[4] / move(bars, bars.size(), 1);
+        double[] past = up ? ChanceTable.UP_1 : ChanceTable.DOWN_1;
+        if (Double.isNaN(need) || need <= past[0]) return Double.isNaN(need) ? need : 1;
+        for (int i = 1; i < past.length; i++) if (need <= past[i]) return 1 - (i - 1 + (need - past[i - 1]) / (past[i] - past[i - 1])) / (past.length - 1);
+        return 0;
+    }
+
     /** How often past prices stayed inside: share from 0 to 1, then number of days. The candles must be gap-free. */
     static double[] check(List<SignalMath.Bar> bars, int hold) {
         int days = 0, inside = 0;

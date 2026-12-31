@@ -17,7 +17,14 @@ public final class PriceRangeTest {
         check(PriceRange.move(bars, 50, 1) == before, "a range must not use the day it covers");
         check(Math.abs(PriceRange.check(bars, 1)[0] - 29.0 / 30) < 1e-12, "the jump falls outside");
         check(Double.isNaN(PriceRange.move(bars, 29, 1)), "needs 30 days");
-        System.out.println("Price range rule, timing and hit rate passed.");
+        List<SignalMath.Bar> calm = new ArrayList<>(), wild = new ArrayList<>();
+        // Pick a daily range that puts a 5% rise exactly at the 80th percentile of past moves.
+        double size = Math.log(1.05) / ChanceTable.UP_1[80], unit = Math.pow(size / Math.exp(-0.3234771918821169), 1 / (0.26978881146851025 + 0.36095370360550777 + 0.24052202725921892));
+        double ratio = Math.exp(unit * Math.sqrt(4 * Math.log(2)));
+        for (int i = 0; i < 60; i++) { calm.add(new SignalMath.Bar(i * 86_400L, 100, 100 * ratio, 100, 100, 1)); wild.add(new SignalMath.Bar(i * 86_400L, 100, 150, 60, 100, 1)); }
+        check(Math.abs(PriceRange.chance(calm, true) - .2) < 1e-9, "a fifth of past moves went this far");
+        check(PriceRange.chance(wild, false) > PriceRange.chance(calm, false) && PriceRange.chance(wild, true) <= 1, "wild coins move 5% more often");
+        System.out.println("Price range rule, timing and hit rate and chances passed.");
     }
     private static void check(boolean ok, String what) { if (!ok) throw new AssertionError(what); }
 }

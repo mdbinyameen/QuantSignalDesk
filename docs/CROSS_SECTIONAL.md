@@ -128,3 +128,16 @@ How far prices move is easier to predict than which way. The rule combines the l
 | 7 days | 91.5% | 90.6% to 93.0% | 90.3% to 93.9% | 32.0% |
 
 It met the pass mark set beforehand and had the narrowest range of the three methods. Misses come in clusters, because coins fall together. The test used Binance futures prices, while the app uses Kraken prices and shows each coin's own hit rate there.
+
+## Chance of reaching a price
+
+`PLAN_V7.md` asked for the chance that a coin touches a level within 1 or 7 days. The volatility estimate of the price range scales past moves, and the chance is the share that went far enough. Tested walk-forward on 20 large coins from 2024 to November 2026, starting at every four-hour open.
+
+| Level, 1 day | Stated and actual, by fifth of stated chance | Better than ignoring volatility, t | Result |
+|---|---|---|---|
+| Rise 5% | 5/6, 13/13, 19/18, 26/24, 39/38 | 12.2 | Passed |
+| Fall 5% | 6/6, 13/14, 19/20, 26/26, 39/38 | 10.0 | Passed |
+| Rise 10% | 1/1, 2/2, 4/4, 7/5, 15/13 | 5.4 | Passed, not shown |
+| Fall 10% | 1/1, 2/2, 4/4, 6/5, 13/10 | 2.5 | Failed |
+
+Over 7 days, rises of 5% and 10% passed. Rises of 20% and all falls failed, mostly because falls came more often than stated in some groups. The app shows only the 5% pair for one day, because rises without the matching falls would mislead. PUMP moved 5% more often than stated: 43% against 36% for rises and 42% against 37% for falls.

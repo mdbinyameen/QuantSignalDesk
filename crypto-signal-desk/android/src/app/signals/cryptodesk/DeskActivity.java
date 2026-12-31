@@ -524,6 +524,7 @@ public final class DeskActivity extends DeskScreen {
         }
         renderStatus(content);
         renderVerdict(a);
+        if (!Double.isNaN(day) && Research.current(market.bars, System.currentTimeMillis())) renderChances(market);
         if (!Double.isNaN(day) && !Double.isNaN(week)) renderRange(market, day, week);
         renderFacts();
 
@@ -574,6 +575,17 @@ public final class DeskActivity extends DeskScreen {
         });
         line(why);
     }
+
+    private void renderChances(Market.Snapshot market) {
+        double up = PriceRange.chance(market.bars, true), down = PriceRange.chance(market.bars, false);
+        LinearLayout root = group(content, "Chances in the next 24 hours");
+        row(root, "Rises 5% at some point\nReaches " + Movers.price(market.price * 1.05), chance(up), SignalWidget.INK);
+        row(root, "Falls 5% at some point\nReaches " + Movers.price(market.price * .95), chance(down), SignalWidget.INK);
+        row(root, "Ends higher or lower\nNo method we tested could tell", "about 50/50", SignalWidget.INK);
+        note(root, "In testing on 20 large coins, these chances matched what happened to within 2 points on average. For the wildest coins, such as PUMP, big moves came up to 7 points more often than stated. Do not read the larger number as a direction.");
+    }
+
+    private static String chance(double p) { return p < .01 ? "under 1%" : Math.round(100 * p) + "%"; }
 
     private void renderRange(Market.Snapshot market, double day, double week) {
         SignalMath.Bar last = market.bars.get(market.bars.size() - 1);
