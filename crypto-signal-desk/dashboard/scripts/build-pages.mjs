@@ -11,7 +11,7 @@ await mkdir(join(root, 'data'), { recursive: true });
 const call = path => worker.fetch(new Request('https://research.invalid' + path));
 const html = await (await call('/')).text();
 const script = await (await call('/app.js')).text();
-const notice = '<p class="dim" style="margin:0 0 16px">Public browser edition · Uses Kraken public data when accessible, otherwise the latest timestamped GitHub Pages snapshot. Stale snapshots never pass current signal checks. AI briefings and private X counts are disabled here.</p>';
+const notice = '<p class="dim" style="margin:0 0 16px">Public browser edition · Uses Kraken public data when accessible, otherwise the latest timestamped GitHub Pages snapshot. Stale snapshots never pass current signal checks. AI briefings and private X counts are disabled here. <a href="./practice.html">See the pretend $100 account</a>.</p>';
 await writeFile(join(root, 'index.html'), html.replace('</header>', '</header>'+notice).replace('<script src="/app.js" defer>', '<script type="module" src="./app.js">'));
 await copyFile(new URL('../worker/index.js', import.meta.url), join(root, 'research.js'));
 const adapter = `import worker from './research.js';
@@ -38,6 +38,7 @@ const fetch=async(input,options={})=>{
 };
 `;
 await writeFile(join(root, 'app.js'), adapter+script);
+await copyFile(new URL('../practice.html', import.meta.url), join(root, 'practice.html'));
 await writeFile(join(root, '.nojekyll'), '');
 const routes = [15,60,240,1440].map(frame=>['market-'+frame+'.json','/api/market?frame='+frame+(frame===60?'&deep=1':'')]);
 routes.push(['quotes.json','/api/quotes'],['news.json','/api/news']);

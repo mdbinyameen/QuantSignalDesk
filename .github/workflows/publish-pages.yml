@@ -33,7 +33,7 @@ jobs:
           node --check dist/pages/research.js
           # The daily job keeps its results on a separate branch. Publish the dashboard without them until the first call exists.
           if git fetch -q --depth 1 origin research-data; then
-            for f in research engine2; do if git cat-file -e FETCH_HEAD:$f.json 2> /dev/null; then git show FETCH_HEAD:$f.json > dist/pages/data/$f.json; fi; done
+            for f in research engine2 paper; do if git cat-file -e FETCH_HEAD:$f.json 2> /dev/null; then git show FETCH_HEAD:$f.json > dist/pages/data/$f.json; fi; done
           fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

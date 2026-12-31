@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pretend $100 account</title>
+<style>
+:root{color-scheme:light dark;--paper:#FBFCFD;--card:#EEF3F5;--ink:#14232D;--text:#50616D;--rule:#DCE4E8;--accent:#0E5E70;--good:#1B7350;--bad:#B23A36}
+@media(prefers-color-scheme:dark){:root{--paper:#10191F;--card:#1A262D;--ink:#EAF1F4;--text:#A9B8C1;--rule:#2A3942;--accent:#7CC4D4;--good:#6CC79B;--bad:#F0938E}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--text);font:17px/1.5 system-ui}main{max-width:640px;margin:auto;padding:32px 20px 64px}
+h1,h2,strong,b{color:var(--ink);font-weight:600}h1{font-size:1.9rem;line-height:1.2;margin:16px 0 8px}h2{font-size:1.2rem;margin:36px 0 4px}a{color:var(--accent)}
+.row{display:flex;justify-content:space-between;gap:20px;padding:12px 0;border-bottom:1px solid var(--rule)}.row b{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}.row span{color:var(--ink)}.row small{display:block;color:var(--text)}
+.good{color:var(--good)!important}.bad{color:var(--bad)!important}svg{width:100%;height:auto;margin-top:16px}#answer{font-size:1.15rem;color:var(--ink);background:var(--card);border-radius:16px;padding:18px 20px}
+</style></head><body><main><a href="./">Back to the dashboard</a><h1>Pretend $100 account</h1>
+<p>No real money. Once a day it follows our daily call with $100, using real Hyperliquid prices, fees and funding.</p>
+<p id="answer" role="status">Loading…</p><div id="body" hidden><div id="compare"></div><div id="chart"></div>
+<h2>Open now</h2><div id="open"></div><h2>Closed trades</h2><div id="closed"></div><h2>Costs so far</h2><div id="costs"></div></div>
+<h2>The rules</h2><p>It buys up to 3 coins rated likely to do better than others and bets against up to 3 rated likely to do worse. It never borrows. It stops for good below $60. Our past test lost money after fees, so a loss would be no surprise. We judge it after 90 days.</p>
+<p><a href="https://github.com/mdbinyameen/QuantSignalDesk/blob/main/crypto-signal-desk/research/PLAN_PAPER.md">Full rules, written before the first trade</a></p></main>
+<script type="module">
+const $=id=>document.getElementById(id), money=x=>(x<0?'-':'')+'$'+Math.abs(x).toFixed(2), signed=x=>(x<0?'-':'+')+'$'+Math.abs(x).toFixed(2);
+const price=x=>'$'+Number(x.toPrecision(5)).toLocaleString('en-US',{maximumFractionDigits:8});
+function row(to,name,detail,value,tone){
+ const r=document.createElement('div'),s=document.createElement('span'),d=document.createElement('small'),b=document.createElement('b');
+ r.className='row';s.textContent=name;d.textContent=detail;b.textContent=value;if(tone!==undefined&&Math.abs(tone)>=.005)b.className=tone<0?'bad':'good';s.append(d);r.append(s,b);$(to).append(r);
+}
+const side=p=>p.side>0?'bought':'bet against';
+try{
+ const reply=await fetch('data/paper.json',{cache:'no-store'});
+ if(reply.status===404)$('answer').textContent='It has not started yet. The first trades follow the next daily call.';
+ else{
+  if(!reply.ok)throw new Error(reply.status);
+  const d=await reply.json(),last=d.days.at(-1),n=d.days.length,gain=last.account-100;
+  $('answer').textContent=(d.ended?'It stopped on '+d.ended+' because it fell below $60. ':'')+'After '+n+(n===1?' daily run':' daily runs')+', $100 is now '+money(last.account)+'.'+(n<90&&!d.ended?' Too early to judge.':'');
+  row('compare','This account','Updated '+last.at.slice(0,16).replace('T',' ')+' UTC',money(last.account),gain);
+  row('compare','Bought BTC and held','Same day, same fee',money(last.btc),last.btc-100);
+  row('compare','Did nothing','','$100.00');
+  if(n>1){
+   const all=d.days.flatMap(x=>[x.account,x.btc]).concat(100),lo=Math.min(...all),hi=Math.max(...all),y=v=>(10+180*(hi-v)/(hi-lo||1)).toFixed(1);
+   const line=(k,c,dash)=>'<polyline fill="none" stroke="var('+c+')" stroke-width="2.5" '+dash+' points="'+d.days.map((x,i)=>(600*i/(n-1)).toFixed(1)+','+y(x[k])).join(' ')+'"/>';
+   $('chart').innerHTML='<svg viewBox="0 0 600 200" role="img" aria-label="Value of this account and of holding BTC, by day">'+line('btc','--text','stroke-dasharray="5 5"')+line('account','--accent','')+'</svg><small>Solid line: this account. Dashed line: holding BTC.</small>';
+  }
+  for(const p of d.positions){const now=p.side*p.size*(p.price-p.entry)-p.fee-p.funding;row('open',p.coin+', '+side(p),money(p.size*p.entry)+' at '+price(p.entry)+' on '+p.opened,signed(now),now);}
+  if(!d.positions.length)$('open').textContent='Nothing open.';
+  for(const p of d.closed.slice(-30).reverse())row('closed',p.coin+', '+side(p),price(p.entry)+' to '+price(p.exit)+', closed '+p.closed,signed(p.result),p.result);
+  if(!d.closed.length)$('closed').textContent='None yet.';else{const won=d.closed.filter(p=>p.result>0).length;row('closed','Trades that made money','After all costs',won+' of '+d.closed.length);}
+  row('costs','Trading fees','0.045% of each trade',money(d.fees));row('costs','Funding','Hourly payments between traders. A minus means the account received money.',money(d.funding));
+ }
+ $('body').hidden=!$('compare').children.length;
+}catch{$('answer').textContent='The results could not be loaded. Check your connection and reload the page.';}
+</script></body></html>
