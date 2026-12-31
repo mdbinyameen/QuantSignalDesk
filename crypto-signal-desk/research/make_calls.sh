@@ -14,12 +14,14 @@ while :; do
   # One engine failing must not stop the other. The job still ends as failed.
   python -W ignore daily.py "$store" "$cache" || broken=1
   python -W ignore daily2.py "$store" "$cache" || broken=1
+  # The pretend account of PLAN_PAPER.md trades on the saved call. It does nothing without one.
+  python paper.py "$store" || broken=1
   git -C "$store" add -A
   if ! git -C "$store" diff --cached --quiet; then
     git -C "$store" commit -q -m "Lag-risk call $today" && git -C "$store" push -q origin research-data || exit 1
     ${PUBLISH:-true}
   fi
-  [ -f "$store/calls/$today.json" ] && [ -f "$store/calls2/$today.json" ] && exit 0
+  [ -f "$store/calls/$today.json" ] && [ -f "$store/calls2/$today.json" ] && exit $broken
   [ $broken = 0 ] || exit 1
   # A runner may work for six hours. A later start takes over from here.
   [ $((SECONDS - begin)) -lt 19800 ] || { echo "Stopping before the runner's time limit."; exit 0; }

@@ -48,6 +48,7 @@ jobs:
           cd crypto-signal-desk/research
           python -W ignore test_daily.py
           python -W ignore test_daily2.py
+          python test_paper.py
       - name: Wait for the data and save the calls
         env:
           GH_TOKEN: ${{ github.token }}
