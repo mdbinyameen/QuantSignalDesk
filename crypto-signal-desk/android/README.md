@@ -40,7 +40,7 @@ The tests cover every calculation file. The signal test verifies the latest comp
 
 ## Download
 
-The [latest release](https://github.com/mdbinyameen/QuantSignalDesk/releases/latest) is the normal download. Every merge that changes the app creates one and sends it to Google Play internal testing.
+The [latest release](https://github.com/mdbinyameen/QuantSignalDesk/releases/latest) is the normal download. Every merge that changes the app creates one. Google Play internal testing gets a build only when the release workflow is started by hand with `play` switched on.
 
 ### CI-built test APK
 

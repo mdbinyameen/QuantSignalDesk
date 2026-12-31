@@ -1,9 +1,15 @@
 name: Release Android app
 
-# Every app change merged to main goes to the Play internal testing track.
+# Every app change merged to main becomes a GitHub release.
+# Google Play gets it only when someone starts this by hand with "play" switched on.
 # Promotion to production stays a manual step in Play Console.
 on:
   workflow_dispatch:
+    inputs:
+      play:
+        description: Also upload to Google Play internal testing
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -55,6 +61,7 @@ jobs:
           bash build-standard.sh
           rm -rf "$SIGN_DIR"
       - name: Upload to Play internal testing
+        if: inputs.play
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: python3 play-upload.py build/Quant-Signal-Desk.aab internal

@@ -85,7 +85,8 @@ Check screen changes on an emulator: light, dark and large text, with a crash co
 1. Raise `versionCode` and `versionName` in `android/AndroidManifest.xml`.
 2. Open a pull request to `main` and wait for the three checks: android, dashboard, research.
 3. Ask the owner before merging, each time. Say that merging releases the app.
-4. A merge that changes `android/src`, `android/res` or the manifest starts `release-android.yml`. It uploads to Google Play internal testing and creates the GitHub release. Do not create a second release by hand.
+4. A merge that changes `android/src`, `android/res` or the manifest starts `release-android.yml`. It creates the GitHub release only. Do not create a second release by hand.
+5. Google Play is separate, and the owner said no to it on 31 December 2026. Only when they ask: `gh workflow run release-android.yml --ref main -f play=true`, which uploads to internal testing and makes another GitHub release.
 
 Changes to documents, research or the dashboard do not release the app.
 
