@@ -4,12 +4,12 @@
   <TextView android:id="@+id/refresh" android:layout_width="42dp" android:layout_height="38dp" android:gravity="center" android:text="↻" android:textSize="24sp" android:textColor="@color/ink" android:contentDescription="Refresh snapshot"/>
   <TextView android:id="@+id/settings" android:layout_width="42dp" android:layout_height="38dp" android:gravity="center" android:text="⚙" android:textSize="21sp" android:textColor="@color/ink" android:contentDescription="Widget settings"/>
  </LinearLayout>
- <LinearLayout android:id="@+id/body" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:contentDescription="Open full chart dashboard">
+ <LinearLayout android:id="@+id/body" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical" android:contentDescription="Open this coin in the app">
   <LinearLayout android:layout_width="0dp" android:layout_weight="1.15" android:layout_height="wrap_content" android:orientation="vertical">
    <TextView android:id="@+id/price" android:fontFamily="sans-serif-medium" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="—" android:textColor="@color/ink" android:textSize="22sp" android:includeFontPadding="false" android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp" android:autoSizeMaxTextSize="22sp" android:autoSizeStepGranularity="1sp"/>
    <TextView android:id="@+id/setup" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Waiting for data" android:textColor="@color/text" android:textSize="12sp" android:maxLines="2"/>
   </LinearLayout>
   <ImageView android:id="@+id/chart" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_marginLeft="6dp" android:layout_marginRight="3dp" android:adjustViewBounds="true" android:scaleType="fitCenter" android:contentDescription="Recent closed candlesticks"/>
  </LinearLayout>
- <TextView android:id="@+id/stamp" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Kraken · tap for full chart" android:textColor="@color/text" android:textSize="11sp" android:maxLines="1" android:ellipsize="end"/>
+ <TextView android:id="@+id/stamp" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Kraken · tap to open" android:textColor="@color/text" android:textSize="11sp" android:maxLines="1" android:ellipsize="end"/>
 </LinearLayout>

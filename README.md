@@ -14,7 +14,7 @@ A crypto research app for Android, with a web dashboard. It explains the market 
 | Tab | What it tells you |
 | --- | --- |
 | Today | Whether the market is weak, mixed or strong, and the price of eleven coins |
-| Coins | A plain verdict, the normal price range, the chance of a 5% move, and details that open when tapped |
+| Coins | A plain verdict, candle charts with technical indicators, the normal price range, the chance of a 5% move, and details that open when tapped |
 | My money | What you could lose in a crash and how to stay within your limit. Your entries stay on the phone |
 | Explore | Coins that already rose today, coins our daily call rates weak, and older tools |
 
