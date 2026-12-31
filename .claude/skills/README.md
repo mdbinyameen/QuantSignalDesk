@@ -1,6 +1,6 @@
 # Vendored market research skills
 
-Unmodified copies, both under the MIT License.
+`quant-signal-desk` is this project's own guide. The others are unmodified copies, both under the MIT License.
 
 | Source | Commit | Skills |
 |---|---|---|
